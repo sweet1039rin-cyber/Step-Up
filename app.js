@@ -3105,6 +3105,58 @@ function seedShindan2026Batch2(){
  }catch(e){console.error('学習の診断対策課題（第2弾）の自動登録に失敗しました',e)}
 }
 seedShindan2026Batch2();
+// ============================================================
+// 12月家庭学習の自動登録（壱凰のみ）
+// 学校の「令和8年度 3年生家庭学習 12月予定表」の「家でやる」を、
+// 提出日を期限とするカスタム課題として登録する（12/3分から16件）。
+// 書き起こし正本は schedule_chu3_dec2026_homework.md、
+// 提出日は「学校で出す」欄との対応づけによる（合算提出は3か所）。
+// 既存の課題には一切手を付けない。実行済みかどうかは localStorage の
+// フラグキーで管理し、同じタイトルの課題が既にある場合は入れない。
+// ============================================================
+const DEC2026_HOMEWORK_SEED_FLAG_KEY='stepup-seeded-dec2026-homework';
+const DEC2026_HOMEWORK_SEED_ITEMS=[
+ {subject:'理科',title:'新研究 理科⑨ P46〜55（提出12/4）',material:'新研究',progressType:'check',deadline:'2026-12-04'},
+ {subject:'国語',title:'新研究 国語⑨ P50〜53（提出12/7）',material:'新研究',progressType:'check',deadline:'2026-12-07'},
+ {subject:'国語',title:'新研究 国語⑩〜⑫ P54〜65（提出12/7）',material:'新研究',progressType:'check',deadline:'2026-12-07'},
+ {subject:'数学',title:'スタディ 数学㉑〜㉔ P42〜49（提出12/8）',material:'スタディ',progressType:'check',deadline:'2026-12-08'},
+ {subject:'理科',title:'スタディ 理科㉑〜㉔ P42〜49（提出12/9）',material:'スタディ',progressType:'check',deadline:'2026-12-09'},
+ {subject:'国語',title:'スタディ 国語㉑〜㉔ P42〜49（提出12/10）',material:'スタディ',progressType:'check',deadline:'2026-12-10'},
+ {subject:'英語',title:'スタディ 英語㉒〜㉕ P44〜51（提出12/11）',material:'スタディ',progressType:'check',deadline:'2026-12-11'},
+ {subject:'社会',title:'スタディ 社会㉓ P46〜47（提出12/14）',material:'スタディ',progressType:'check',deadline:'2026-12-14'},
+ {subject:'社会',title:'スタディ 社会㉔〜㉖ P48〜53（提出12/14）',material:'スタディ',progressType:'check',deadline:'2026-12-14'},
+ {subject:'理科',title:'スタディ 理科㉕ P50〜51（提出12/15）',material:'スタディ',progressType:'check',deadline:'2026-12-15'},
+ {subject:'国語',title:'スタディ 国語㉖ P52〜53（提出12/16）',material:'スタディ',progressType:'check',deadline:'2026-12-16'},
+ {subject:'英語',title:'スタディ 英語㉖ P52〜53（提出12/17）',material:'スタディ',progressType:'check',deadline:'2026-12-17'},
+ {subject:'社会',title:'スタディ 社会㉗ P54〜55（提出12/18）',material:'スタディ',progressType:'check',deadline:'2026-12-18'},
+ {subject:'数学',title:'スタディ 数学㉕ P50〜51（提出12/21）',material:'スタディ',progressType:'check',deadline:'2026-12-21'},
+ {subject:'数学',title:'スタディ 数学㉖〜㉗ P52〜55（提出12/21）',material:'スタディ',progressType:'check',deadline:'2026-12-21'},
+ {subject:'理科',title:'スタディ 理科㉖ P52〜53（提出12/22）',material:'スタディ',progressType:'check',deadline:'2026-12-22'}
+];
+function seedDec2026Homework(){
+ try{
+  if(localStorage.getItem(DEC2026_HOMEWORK_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='iori';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  DEC2026_HOMEWORK_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`${childId}-custom-dec2026hw-${index+1}`,subject:def.subject,title:def.title,scope:'',
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:'',progressType:def.progressType,source:'dec2026-homework-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(DEC2026_HOMEWORK_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('12月家庭学習の自動登録に失敗しました',e)}
+}
+seedDec2026Homework();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
 function populateAssignmentMaterialList(){
