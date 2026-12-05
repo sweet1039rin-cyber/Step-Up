@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中3国語 暗記カード｜入試対策（漢字・語句）ステップ1 基礎｜Step Up テスト対策</title>
+<style>
+:root{--ink:#1c2733;--accent:#ff6b9d;--navy:#1a1a5e;--line:#d9e2ec;--soft:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);
+ font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+ font-size:18px;line-height:1.85;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 56px}
+h1{font-size:1.55rem;line-height:1.45;border-bottom:4px solid var(--accent);padding-bottom:.35em;margin:.4em 0 .8em}
+p{margin:.6em 0}
+.backlink{display:inline-block;margin-top:28px;background:var(--accent);color:#fff;font-weight:700;
+ text-decoration:none;padding:14px 22px;border-radius:999px;font-size:1.05rem}
+.toplink{font-size:.95rem;margin-bottom:4px}
+.toplink a{color:var(--navy)}
+footer{margin-top:10px}
+@media (max-width:600px){body{font-size:17px}.wrap{padding:14px 12px 48px}h1{font-size:1.35rem}}
+.progress-text{font-weight:700;margin:16px 0 6px;font-size:1.1rem}
+.progress-bar{height:16px;background:var(--soft);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);width:0;transition:width .3s}
+.card-scene{perspective:1200px;margin:20px 0 6px}
+.fcard{position:relative;width:100%;height:400px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s;-webkit-tap-highlight-color:transparent}
+.fcard.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ border:3px solid var(--navy);border-radius:18px;padding:24px 18px;overflow:hidden;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff}
+.face.back{transform:rotateY(180deg);background:var(--soft);border-color:var(--accent)}
+.face-label{font-size:.85rem;font-weight:700;color:var(--accent);letter-spacing:.2em;margin-bottom:12px}
+.face-label.ans{color:var(--navy)}
+.face-text{font-size:1.3rem;font-weight:700;line-height:1.65}
+.face-note{margin-top:14px;font-size:.98rem;color:#54677a;line-height:1.65}
+.tap-hint{margin-top:16px;font-size:.9rem;color:#8a97a5}
+.judge{display:flex;gap:12px;margin-top:16px}
+.jbtn{flex:1;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
+ border:3px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:64px}
+.jbtn.known{background:var(--accent);border-color:var(--accent);color:#fff}
+.jbtn:active{transform:scale(.98)}
+.round-info{text-align:center;color:#54677a;font-size:.95rem;margin-top:12px}
+.done-box{border:3px solid var(--accent);border-radius:18px;padding:32px 20px;text-align:center;background:#fff5f8;margin-top:22px}
+.done-title{font-size:1.5rem;font-weight:700;color:#c2255c;margin:.2em 0}
+.restart{max-width:340px;margin:16px auto 0;display:block;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="toplink"><a href="iori.html">← 中3トップへ戻る</a></p>
+<h1>中3国語 暗記カード｜入試対策（漢字・語句）ステップ1 基礎</h1>
+<p>あいち情報専門学校の入試（1月13日）に向けた、国語の漢字・語句の暗記カード全50枚です。ステップ1「基礎」の教材で、読み15枚・書き15枚・意味と語句20枚（四字熟語・慣用句・故事成語を含む）を集めました。カードをタップすると答えが見えます。答えを見たら「覚えた」「まだ」で教えてください。「まだ」のカードだけが次の周に出てきます。</p>
+<div class="progress-text" id="progressText"></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div id="playArea">
+<div class="card-scene"><div class="fcard" id="fcard">
+<div class="face front"><div class="face-label">も　ん　だ　い</div><div class="face-text" id="frontText"></div><div class="tap-hint">タップで答えを見る</div></div>
+<div class="face back"><div class="face-label ans">こ　た　え</div><div class="face-text" id="backText"></div><div class="face-note" id="backNote"></div></div>
+</div></div>
+<div class="judge" id="judgeBtns" style="visibility:hidden">
+<button class="jbtn still" id="btnStill" type="button">まだ</button>
+<button class="jbtn known" id="btnKnown" type="button">覚えた</button>
+</div>
+<p class="round-info" id="roundInfo"></p>
+</div>
+<div id="doneArea" style="display:none">
+<div class="done-box"><p class="done-title">🎉 全部おぼえた！</p><p id="doneText"></p>
+<button class="jbtn known restart" id="btnRestart" type="button">最初からもう一度</button></div>
+</div>
+<footer><a class="backlink" href="iori.html">← 中3トップへ戻る</a> <a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>
+</div>
+<script>
+var CARDS = [
+ {
+  "q": "「相殺」の読みは？",
+  "a": "そうさい",
+  "n": "本来は「そうさつ」とも読むが、中学では「そうさい」が一般的。意味は、差し引いて帳消しにすること"
+ },
+ {
+  "q": "「惜敗」の読みは？",
+  "a": "せきはい",
+  "n": "あと少しのところで負けること"
+ },
+ {
+  "q": "「暫時」の読みは？",
+  "a": "ざんじ",
+  "n": "しばらくの間、という意味"
+ },
+ {
+  "q": "「遂行」の読みは？",
+  "a": "すいこう",
+  "n": "やり遂げること"
+ },
+ {
+  "q": "「曖昧」の読みは？",
+  "a": "あいまい",
+  "n": "はっきりしないさま"
+ },
+ {
+  "q": "「拙い」の読みは？",
+  "a": "つたない",
+  "n": "下手である、未熟である、という意味"
+ },
+ {
+  "q": "「赴く」の読みは？",
+  "a": "おもむく",
+  "n": "ある場所へ向かって行く、という意味"
+ },
+ {
+  "q": "「捗る」の読みは？",
+  "a": "はかどる",
+  "n": "物事が順調に進む、という意味"
+ },
+ {
+  "q": "「廃れる」の読みは？",
+  "a": "すたれる",
+  "n": "すっかり衰えて、行われなくなる、という意味"
+ },
+ {
+  "q": "「危惧」の読みは？",
+  "a": "きぐ",
+  "n": "悪い結果になるのではないかと心配すること"
+ },
+ {
+  "q": "「享受」の読みは？",
+  "a": "きょうじゅ",
+  "n": "受け入れて自分のものとすること"
+ },
+ {
+  "q": "「紡ぐ」の読みは？",
+  "a": "つむぐ",
+  "n": "綿や繭から糸を作ること。「言葉を紡ぐ」のようにも使う"
+ },
+ {
+  "q": "「逸れる」の読みは？",
+  "a": "それる",
+  "n": "本来の方向や目的から外れる、という意味"
+ },
+ {
+  "q": "「怠る」の読みは？",
+  "a": "おこたる",
+  "n": "なまけて、しなければならないことをしない"
+ },
+ {
+  "q": "「著しい」の読みは？",
+  "a": "いちじるしい",
+  "n": "はっきりと目立つほど程度が大きい、という意味"
+ },
+ {
+  "q": "「キョウユウする」のキョウユウを漢字に直すと？",
+  "a": "共有",
+  "n": "みんなで一緒に持つ・使うこと"
+ },
+ {
+  "q": "「ジュンノウする」のジュンノウを漢字に直すと？",
+  "a": "順応",
+  "n": "環境や変化に慣れて合わせること"
+ },
+ {
+  "q": "「ゼツボウ」を漢字に直すと？",
+  "a": "絶望",
+  "n": "まったく希望がなくなること"
+ },
+ {
+  "q": "「サクゲンする」のサクゲンを漢字に直すと？",
+  "a": "削減",
+  "n": "削って減らすこと"
+ },
+ {
+  "q": "「ホウフな知識」のホウフを漢字に直すと？",
+  "a": "豊富",
+  "n": "豊かで十分にある、という意味"
+ },
+ {
+  "q": "「タンサクする」のタンサクを漢字に直すと？",
+  "a": "探索",
+  "n": "探し求めること"
+ },
+ {
+  "q": "「キョウチョウする」のキョウチョウを漢字に直すと？",
+  "a": "強調",
+  "n": "特に強く主張すること"
+ },
+ {
+  "q": "「ユウエキな話」のユウエキを漢字に直すと？",
+  "a": "有益",
+  "n": "役に立つ、ためになる、という意味"
+ },
+ {
+  "q": "「カイゼンする」のカイゼンを漢字に直すと？",
+  "a": "改善",
+  "n": "悪いところを直して、よくすること"
+ },
+ {
+  "q": "「シュウノウスル」のシュウノウを漢字に直すと？",
+  "a": "収納",
+  "n": "物をしまっておさめること"
+ },
+ {
+  "q": "「テツヅキ」のテツヅキを漢字に直すと？",
+  "a": "手続",
+  "n": "正式には「手続」と書く（「手続き」とも書かれる）"
+ },
+ {
+  "q": "「カクリツ」のカクリツを漢字に直すと？",
+  "a": "確率",
+  "n": "ある事柄の起こる割合。数学でも使う言葉"
+ },
+ {
+  "q": "「ソンシツ」のソンシツを漢字に直すと？",
+  "a": "損失",
+  "n": "失って損をすること"
+ },
+ {
+  "q": "「ハンエイする」のハンエイを漢字に直すと？",
+  "a": "繁栄",
+  "n": "栄えて発展すること"
+ },
+ {
+  "q": "「ヨウリョウがいい」のヨウリョウを漢字に直すと？",
+  "a": "要領",
+  "n": "物事の大事な点。手際、という意味もある"
+ },
+ {
+  "q": "四字熟語「一石二鳥」の意味は？",
+  "a": "一つの行動で二つの利益を得ること",
+  "n": ""
+ },
+ {
+  "q": "四字熟語「以心伝心」の意味は？",
+  "a": "言葉にしなくても、気持ちが互いに通じ合うこと",
+  "n": ""
+ },
+ {
+  "q": "四字熟語「温故知新」の意味は？",
+  "a": "昔のことを学び直して、新しい知識や考えを得ること",
+  "n": "「ふるきをたずねて新しきを知る」とも読む"
+ },
+ {
+  "q": "四字熟語「自業自得」の意味は？",
+  "a": "自分のしたことの結果を、自分が受けること",
+  "n": "多くは悪い結果について使う"
+ },
+ {
+  "q": "四字熟語「十人十色」の意味は？",
+  "a": "人の好みや考え方は、それぞれ違うということ",
+  "n": ""
+ },
+ {
+  "q": "四字熟語「臨機応変」の意味は？",
+  "a": "その場の状況に合わせて、適切に対応すること",
+  "n": ""
+ },
+ {
+  "q": "慣用句「猫の手も借りたい」の意味は？",
+  "a": "非常に忙しく、どんな手伝いでもほしいほどである",
+  "n": ""
+ },
+ {
+  "q": "慣用句「頭が下がる」の意味は？",
+  "a": "相手の態度や行動に感心して、敬意を感じる",
+  "n": "「頭が上がらない」とは意味が違うので注意"
+ },
+ {
+  "q": "慣用句「油を売る」の意味は？",
+  "a": "仕事の途中で無駄話などをして、時間を費やす",
+  "n": ""
+ },
+ {
+  "q": "慣用句「気が置けない」の意味は？",
+  "a": "遠慮がいらない。気心が知れていて、うちとけられる",
+  "n": "「油断できない」という意味ではない。取り違えやすい慣用句"
+ },
+ {
+  "q": "故事成語「矛盾」の意味は？",
+  "a": "話や行動の前後で、つじつまが合わないこと",
+  "n": "由来は、矛と盾を売る商人の話から"
+ },
+ {
+  "q": "故事成語「推敲」の意味は？",
+  "a": "詩や文章を何度も練り直すこと",
+  "n": "由来は、詩人が「推す」と「敲く」のどちらの語にするか迷った話から"
+ },
+ {
+  "q": "故事成語「蛇足」の意味は？",
+  "a": "余分なことをして、かえって失敗すること",
+  "n": "由来は、蛇の絵に足を描き加えた話から"
+ },
+ {
+  "q": "故事成語「五十歩百歩」の意味は？",
+  "a": "程度の差はあっても、本質は同じであること",
+  "n": "由来は、五十歩逃げた者が百歩逃げた者を笑った話から"
+ },
+ {
+  "q": "「的確」の意味は？",
+  "a": "的を外さず、正確であること",
+  "n": "「的確な判断」のように使う"
+ },
+ {
+  "q": "「懸念」の意味は？",
+  "a": "気にかかって心配すること",
+  "n": "「懸念が残る」のように使う"
+ },
+ {
+  "q": "「凡そ」の読みと意味は？",
+  "a": "およそ。だいたい、おおむね、という意味",
+  "n": ""
+ },
+ {
+  "q": "「強ち」の読みと意味は？",
+  "a": "あながち。必ずしも〜とは言えない、と否定の言葉と一緒に使うことが多い",
+  "n": "例「強ち間違いとは言えない」"
+ },
+ {
+  "q": "「異動」と「移動」の使い分けは？",
+  "a": "「異動」は職場などでの配置や地位の変更、「移動」は場所を移ること",
+  "n": "同音異義語。「人事異動」「移動教室」"
+ },
+ {
+  "q": "「早急」の正しい読みは？",
+  "a": "さっきゅう",
+  "n": "「そうきゅう」と読むのは誤り。意味は、非常に急ぐこと"
+ }
+];
+var total = CARDS.length;
+var knownCount = 0;
+var deck = [];
+var pos = 0;
+var flipped = false;
+var round = 1;
+function el(id){ return document.getElementById(id); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function updateProgress(){
+  el('progressText').textContent = '覚えた ' + knownCount + ' / ' + total + ' 枚';
+  el('progressFill').style.width = (total ? (knownCount/total*100) : 0) + '%';
+}
+function updateRoundInfo(){
+  el('roundInfo').textContent = '第' + round + '周目｜この周はあと ' + (deck.length - pos) + ' 枚';
+}
+function showCard(){
+  flipped = false;
+  el('fcard').classList.remove('flipped');
+  var c = CARDS[deck[pos]];
+  el('frontText').textContent = c.q;
+  el('backText').textContent = c.a;
+  el('backNote').textContent = c.n || '';
+  el('judgeBtns').style.visibility = 'hidden';
+  updateRoundInfo();
+}
+function startRound(){ shuffle(deck); pos = 0; showCard(); }
+function init(){
+  knownCount = 0; round = 1;
+  deck = CARDS.map(function(_, i){ return i; });
+  el('doneArea').style.display = 'none';
+  el('playArea').style.display = 'block';
+  updateProgress();
+  startRound();
+}
+function finish(){
+  coinAward(10,'暗記カード1周','flash:flash_chu3_nyushi_japanese_kanji',1);
+  el('playArea').style.display = 'none';
+  el('doneArea').style.display = 'block';
+  el('doneText').textContent = '全' + total + '枚のカードを全部おぼえました。おつかれさま！';
+}
+function judge(known){
+  if(!flipped) return;
+  if(known){ knownCount++; deck.splice(pos, 1); coinAward(1,'暗記カード','flashcard-each',20); }
+  else { pos++; }
+  updateProgress();
+  if(pos >= deck.length){
+    if(deck.length === 0){ finish(); return; }
+    round++; startRound(); return;
+  }
+  showCard();
+}
+el('fcard').addEventListener('click', function(){
+  if(flipped) return;
+  flipped = true;
+  this.classList.add('flipped');
+  el('judgeBtns').style.visibility = 'visible';
+});
+el('btnKnown').addEventListener('click', function(){ judge(true); });
+el('btnStill').addEventListener('click', function(){ judge(false); });
+el('btnRestart').addEventListener('click', init);
+init();
+function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
+/* ==== ご褒美コイン ==== */
+var COIN_CHILD='iori';
+var COIN_KEY='stepup-coins-'+COIN_CHILD;
+var CLAIM_KEY='stepup-coinclaims-'+COIN_CHILD;
+function coinLoad(){try{var v=JSON.parse(localStorage.getItem(COIN_KEY));if(v&&typeof v.total==='number'&&Array.isArray(v.history))return v;}catch(e){}return{total:0,history:[]};}
+function coinClaimsLoad(){try{var v=JSON.parse(localStorage.getItem(CLAIM_KEY));if(v&&typeof v==='object'&&v!==null)return v;}catch(e){}return{};}
+function coinAward(amount,sourceLabel,claimId,dailyCap){
+  if(!amount||amount<=0)return 0;
+  if(dailyCap==null)dailyCap=1;
+  if(claimId){
+    var claims=coinClaimsLoad();
+    var ck=todayStr()+':'+claimId;
+    var n=claims[ck]||0;
+    if(n>=dailyCap)return 0;
+    claims[ck]=n+1;
+    try{localStorage.setItem(CLAIM_KEY,JSON.stringify(claims));}catch(e){}
+  }
+  var data=coinLoad();
+  data.total+=amount;
+  data.history.push({date:todayStr(),source:sourceLabel,amount:amount});
+  if(data.history.length>200)data.history=data.history.slice(data.history.length-200);
+  try{localStorage.setItem(COIN_KEY,JSON.stringify(data));}catch(e){}
+  coinToast(amount);
+  return amount;
+}
+function coinToast(amount){
+  var t=document.createElement('div');
+  t.textContent='🪙 +'+amount+'コイン！';
+  t.setAttribute('style','position:fixed;right:16px;bottom:16px;z-index:9999;background:#1a1a5e;color:#fff;font-weight:700;font-size:1.1rem;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .3s;pointer-events:none');
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='1';},10);
+  setTimeout(function(){t.style.opacity='0';},1700);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},2200);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中3国語 一問一答｜入試対策（文法）ステップ1〜2｜Step Up テスト対策</title>
+<style>
+:root{--ink:#1c2733;--accent:#ff6b9d;--navy:#1a1a5e;--line:#d9e2ec;--soft:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);
+ font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+ font-size:18px;line-height:1.85;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 56px}
+h1{font-size:1.55rem;line-height:1.45;border-bottom:4px solid var(--accent);padding-bottom:.35em;margin:.4em 0 .8em}
+p{margin:.6em 0}
+.backlink{display:inline-block;margin-top:28px;background:var(--accent);color:#fff;font-weight:700;
+ text-decoration:none;padding:14px 22px;border-radius:999px;font-size:1.05rem}
+.toplink{font-size:.95rem;margin-bottom:4px}
+.toplink a{color:var(--navy)}
+footer{margin-top:10px}
+@media (max-width:600px){body{font-size:17px}.wrap{padding:14px 12px 48px}h1{font-size:1.35rem}}
+.progress-text{font-weight:700;margin:16px 0 6px;font-size:1.1rem}
+.progress-bar{height:16px;background:var(--soft);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);width:0;transition:width .3s}
+.qbox{border:3px solid var(--navy);border-radius:18px;padding:26px 20px;margin:20px 0 6px;background:#fff;text-align:center}
+.qbox-label{font-size:.85rem;font-weight:700;color:var(--accent);letter-spacing:.2em;margin-bottom:12px}
+.qbox-label.ans{color:var(--navy)}
+.qbox-text{font-size:1.3rem;font-weight:700;line-height:1.65}
+.abox{border:3px solid var(--accent);border-radius:18px;padding:26px 20px;margin:14px 0 6px;background:var(--soft);text-align:center}
+.abox-note{margin-top:14px;font-size:.98rem;color:#54677a;line-height:1.65}
+.showbtn{display:block;width:100%;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
+ border:3px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;min-height:64px;margin-top:16px}
+.showbtn:active{transform:scale(.98)}
+.judge{display:flex;gap:12px;margin-top:16px}
+.jbtn{flex:1;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
+ border:3px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:64px}
+.jbtn.known{background:var(--accent);border-color:var(--accent);color:#fff}
+.jbtn:active{transform:scale(.98)}
+.done-box{border:3px solid var(--accent);border-radius:18px;padding:32px 20px;text-align:center;background:#fff5f8;margin-top:22px}
+.done-title{font-size:1.5rem;font-weight:700;color:#c2255c;margin:.2em 0}
+.done-score{font-size:1.3rem;font-weight:700;color:var(--navy)}
+.restart{max-width:340px;margin:16px auto 0;display:block;width:100%}
+.retry{max-width:340px;margin:16px auto 0;display:block;width:100%;background:var(--navy);border-color:var(--navy);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="toplink"><a href="iori.html">← 中3トップへ戻る</a></p>
+<h1>中3国語 一問一答｜入試対策（文法）ステップ1〜2</h1>
+<p>あいち情報専門学校の入試（1月13日）に向けた、国語・文法（言葉のきまり）の一問一答です。品詞、動詞の活用、敬語、文の成分などの基礎、全30問です。1問ずつ出ます。まず頭の中で答えてから「答えを見る」を押して、「できた」「できなかった」で教えてください。できなかった問題は、まちがい復習ボックスに残ります。</p>
+<div class="progress-text" id="progressText"></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div id="playArea">
+<div class="qbox"><div class="qbox-label">も　ん　だ　い</div><div class="qbox-text" id="qText"></div></div>
+<button class="showbtn" id="btnShow" type="button">答えを見る</button>
+<div class="abox" id="answerArea" style="display:none"><div class="qbox-label ans">こ　た　え</div><div class="qbox-text" id="aText"></div><div class="abox-note" id="aNote"></div></div>
+<div class="judge" id="judgeBtns" style="visibility:hidden">
+<button class="jbtn still" id="btnNg" type="button">できなかった</button>
+<button class="jbtn known" id="btnOk" type="button">できた</button>
+</div>
+</div>
+<div id="doneArea" style="display:none">
+<div class="done-box"><p class="done-title" id="doneTitle">🎉 おつかれさま！</p><p class="done-score" id="doneText"></p>
+<button class="jbtn known retry" id="btnRetry" type="button" style="display:none">できなかった問題だけもう一度</button>
+<button class="jbtn known restart" id="btnRestart" type="button">最初からもう一度</button></div>
+</div>
+<footer><a class="backlink" href="iori.html">← 中3トップへ戻る</a> <a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>
+</div>
+<script>
+var CARDS = [
+ {
+  "q": "日本の文法で、言葉を性質によって分けた「品詞」は全部で何種類？",
+  "a": "10品詞",
+  "n": "動詞・形容詞・形容動詞・名詞・副詞・連体詞・接続詞・感動詞・助詞・助動詞"
+ },
+ {
+  "q": "自立語のうち、活用がある品詞を3つ答えなさい",
+  "a": "動詞・形容詞・形容動詞",
+  "n": "この3つをまとめて「用言」という"
+ },
+ {
+  "q": "自立語のうち、活用がない品詞を答えなさい",
+  "a": "名詞・副詞・連体詞・接続詞・感動詞",
+  "n": "名詞は「体言」ともいう"
+ },
+ {
+  "q": "付属語にあたる品詞を2つ答えなさい",
+  "a": "助詞・助動詞",
+  "n": "助詞には活用がなく、助動詞には活用がある"
+ },
+ {
+  "q": "「美しい」は何という品詞？",
+  "a": "形容詞",
+  "n": "言い切りの形（終止形）が「〜い」で終わる"
+ },
+ {
+  "q": "「静かだ」は何という品詞？",
+  "a": "形容動詞",
+  "n": "言い切りの形が「〜だ」で終わり、活用する"
+ },
+ {
+  "q": "「体言」とは、主に何という品詞のこと？",
+  "a": "名詞",
+  "n": "体言は主語になることができる"
+ },
+ {
+  "q": "「用言」とは、どの品詞をまとめた呼び方？",
+  "a": "動詞・形容詞・形容動詞",
+  "n": "用言は述語になることができる"
+ },
+ {
+  "q": "動詞「書く」の活用の種類は？",
+  "a": "五段活用",
+  "n": "「書か・書き・書く・書く・書け・書け」と、母音がア・イ・ウ・ウ・エ・エと五段に変わる"
+ },
+ {
+  "q": "「書か（ない）」の「書か」は何形？",
+  "a": "未然形",
+  "n": "打ち消しの助動詞「ない」に続く形"
+ },
+ {
+  "q": "「書き（ます）」の「書き」は何形？",
+  "a": "連用形",
+  "n": "助動詞「ます」や、過去の「た」に続く形"
+ },
+ {
+  "q": "「書く（とき）」の「書く」は何形？",
+  "a": "連体形",
+  "n": "体言（名詞）に続く形。「書く本」の「書く」も連体形"
+ },
+ {
+  "q": "「書け（ば）」の「書け」は何形？",
+  "a": "仮定形",
+  "n": "助詞「ば」に続く形"
+ },
+ {
+  "q": "文の終わりで命令を表す「書け」は何形？",
+  "a": "命令形",
+  "n": "同じ「書け」でも、「ば」が続けば仮定形、文の言い切りで命令なら命令形"
+ },
+ {
+  "q": "カ行変格活用をする動詞を1つ答えなさい",
+  "a": "来る",
+  "n": "「こ・き・く・くる・くれ・こい」と不規則に活用する"
+ },
+ {
+  "q": "サ行変格活用をする動詞を1つ答えなさい",
+  "a": "する",
+  "n": "「勉強する」のように、名詞＋する の形もサ行変格活用"
+ },
+ {
+  "q": "形容詞の活用で、語尾はどのように変わる？",
+  "a": "「かろ・かっ・く・い・い・けれ」と変わる",
+  "n": "例「美しかろ（う）・美しかっ（た）・美しく・美しい・美しい（花）・美しけれ（ば）」"
+ },
+ {
+  "q": "助動詞「れる・られる」が表す意味を4つ答えなさい",
+  "a": "受身・尊敬・可能・自発",
+  "n": "文の内容から、どの意味かを見分ける"
+ },
+ {
+  "q": "打ち消しの「ない」（例：行かない）は、形容詞と助動詞のどちら？",
+  "a": "助動詞",
+  "n": "下に「た」をつけられる（行かなかった）のが助動詞の「ない」。「お金がない」の「ない」は形容詞"
+ },
+ {
+  "q": "敬語の種類を3つ答えなさい",
+  "a": "尊敬語・謙譲語・丁寧語",
+  "n": "尊敬語は相手を高める、謙譲語は自分を低める、丁寧語は言葉全体を丁寧にする"
+ },
+ {
+  "q": "「いらっしゃる」は、敬語のうちのどれ？",
+  "a": "尊敬語",
+  "n": "「行く・来る・いる」の尊敬語"
+ },
+ {
+  "q": "「申す」は、敬語のうちのどれ？",
+  "a": "謙譲語",
+  "n": "「言う」の謙譲語"
+ },
+ {
+  "q": "「です・ます」は、敬語のうちのどれ？",
+  "a": "丁寧語",
+  "n": "話し相手への丁寧さを表す"
+ },
+ {
+  "q": "「ご覧になる」は、敬語のうちのどれ？",
+  "a": "尊敬語",
+  "n": "「見る」の尊敬語"
+ },
+ {
+  "q": "「うかがう」は、敬語のうちのどれ？",
+  "a": "謙譲語",
+  "n": "「聞く・訪ねる」の謙譲語"
+ },
+ {
+  "q": "「花が咲く」の述語はどの言葉？",
+  "a": "咲く",
+  "n": "「何がどうする」と考えると、述語は「咲く」、主語は「花が」"
+ },
+ {
+  "q": "修飾語は、文の中でどんな働きをする？",
+  "a": "ほかの言葉（被修飾語）の意味を詳しく説明する",
+  "n": "「静かに走る」の「静かに」が修飾語で、「走る」が被修飾語"
+ },
+ {
+  "q": "「静かに走る」の「静かに」は、文の成分のうち何語？",
+  "a": "修飾語（連用修飾語）",
+  "n": "用言を修飾する修飾語を、連用修飾語という"
+ },
+ {
+  "q": "助詞「を」（例：本を読む）は、何という種類の助詞？",
+  "a": "格助詞",
+  "n": "格助詞は「が・を・に・へ・と・より・から・で・や・まで」"
+ },
+ {
+  "q": "助詞「は」と「が」の基本的な違いは？",
+  "a": "「は」は主題（話の中心になる事柄）を提示し、「が」は主語を表すことが多い",
+  "n": "例「象は鼻が長い」では、「象は」が主題、「鼻が」が主語"
+ }
+];
+var MPAGE="ichimon_chu3_nyushi_japanese_grammar.html", MTITLE="中3国語 一問一答｜入試対策（文法）ステップ1〜2", MCHILD="iori";
+var MKEY='stepup-mistakes-'+MCHILD;
+var total = CARDS.length;
+var deck = [];
+var pos = 0;
+var revealed = false;
+var roundOk = 0;
+var missed = [];
+var isFullRound = true;
+function el(id){ return document.getElementById(id); }
+function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
+function loadMistakes(){try{var v=JSON.parse(localStorage.getItem(MKEY));return Array.isArray(v)?v:[];}catch(e){return[];}}
+function saveMistake(q){
+  var a=loadMistakes();var t=todayStr();var idx=-1;
+  for(var i=0;i<a.length;i++){if(a[i].page===MPAGE&&a[i].q===q){idx=i;break;}}
+  if(idx>=0){a[idx].count+=1;a[idx].last=t;}
+  else{a.push({page:MPAGE,title:MTITLE,q:q,count:1,first:t,last:t});}
+  try{localStorage.setItem(MKEY,JSON.stringify(a));}catch(e){}
+}
+function updateProgress(){
+  el('progressText').textContent = (pos+1) + '問目 / 全' + deck.length + '問　できた ' + roundOk + '問';
+  el('progressFill').style.width = (deck.length ? (pos/deck.length*100) : 0) + '%';
+}
+function showQuestion(){
+  revealed = false;
+  var c = CARDS[deck[pos]];
+  el('qText').textContent = c.q;
+  el('aText').textContent = c.a;
+  el('aNote').textContent = c.n || '';
+  el('answerArea').style.display = 'none';
+  el('btnShow').style.display = 'block';
+  el('judgeBtns').style.visibility = 'hidden';
+  updateProgress();
+}
+function startRound(indices, full){
+  deck = indices.slice(); pos = 0; roundOk = 0; missed = []; isFullRound = full;
+  el('doneArea').style.display = 'none';
+  el('playArea').style.display = 'block';
+  showQuestion();
+}
+function init(){
+  var all = CARDS.map(function(_, i){ return i; });
+  startRound(all, true);
+}
+function finish(){
+  if(isFullRound){ coinAward(10,'一問一答1周','ichimon:ichimon_chu3_nyushi_japanese_grammar',1); }
+  el('playArea').style.display = 'none';
+  el('doneArea').style.display = 'block';
+  el('progressText').textContent = 'できた ' + roundOk + ' / ' + deck.length + ' 問';
+  el('progressFill').style.width = '100%';
+  if(missed.length === 0){
+    el('doneTitle').textContent = '🎉 全問できた！';
+    el('doneText').textContent = '全' + deck.length + '問、全部できました。おつかれさま！';
+    el('btnRetry').style.display = 'none';
+  } else {
+    el('doneTitle').textContent = 'おつかれさま！';
+    el('doneText').textContent = deck.length + '問中 ' + roundOk + '問できました。できなかった' + missed.length + '問は、まちがい復習ボックスに残しました。';
+    el('btnRetry').style.display = 'block';
+  }
+}
+function judge(ok){
+  if(!revealed) return;
+  var origIdx = deck[pos];
+  if(ok){ roundOk++; coinAward(1,'一問一答','ichimon-nyushi-japanese-grammar',20); }
+  else { missed.push(origIdx); saveMistake(origIdx + 1); }
+  pos++;
+  if(pos >= deck.length){ finish(); return; }
+  showQuestion();
+}
+el('btnShow').addEventListener('click', function(){
+  if(revealed) return;
+  revealed = true;
+  el('answerArea').style.display = 'block';
+  el('btnShow').style.display = 'none';
+  el('judgeBtns').style.visibility = 'visible';
+});
+el('btnOk').addEventListener('click', function(){ judge(true); });
+el('btnNg').addEventListener('click', function(){ judge(false); });
+el('btnRetry').addEventListener('click', function(){ startRound(missed, false); });
+el('btnRestart').addEventListener('click', init);
+init();
+/* ==== ご褒美コイン ==== */
+var COIN_CHILD='iori';
+var COIN_KEY='stepup-coins-'+COIN_CHILD;
+var CLAIM_KEY='stepup-coinclaims-'+COIN_CHILD;
+function coinLoad(){try{var v=JSON.parse(localStorage.getItem(COIN_KEY));if(v&&typeof v.total==='number'&&Array.isArray(v.history))return v;}catch(e){}return{total:0,history:[]};}
+function coinClaimsLoad(){try{var v=JSON.parse(localStorage.getItem(CLAIM_KEY));if(v&&typeof v==='object'&&v!==null)return v;}catch(e){}return{};}
+function coinAward(amount,sourceLabel,claimId,dailyCap){
+  if(!amount||amount<=0)return 0;
+  if(dailyCap==null)dailyCap=1;
+  if(claimId){
+    var claims=coinClaimsLoad();
+    var ck=todayStr()+':'+claimId;
+    var n=claims[ck]||0;
+    if(n>=dailyCap)return 0;
+    claims[ck]=n+1;
+    try{localStorage.setItem(CLAIM_KEY,JSON.stringify(claims));}catch(e){}
+  }
+  var data=coinLoad();
+  data.total+=amount;
+  data.history.push({date:todayStr(),source:sourceLabel,amount:amount});
+  if(data.history.length>200)data.history=data.history.slice(data.history.length-200);
+  try{localStorage.setItem(COIN_KEY,JSON.stringify(data));}catch(e){}
+  coinToast(amount);
+  return amount;
+}
+function coinToast(amount){
+  var t=document.createElement('div');
+  t.textContent='🪙 +'+amount+'コイン！';
+  t.setAttribute('style','position:fixed;right:16px;bottom:16px;z-index:9999;background:#1a1a5e;color:#fff;font-weight:700;font-size:1.1rem;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .3s;pointer-events:none');
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='1';},10);
+  setTimeout(function(){t.style.opacity='0';},1700);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},2200);
+}
+</script>
+</body>
+</html>

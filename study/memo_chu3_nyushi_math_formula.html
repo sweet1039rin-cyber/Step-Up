@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>中3数学 公式・解法の要点シート｜入試対策（ステップ1〜2 土台）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #ffffff; color: #222;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    font-size: 16px; line-height: 1.8; }
+  .sheet { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; text-align: center; color: #ffffff; background: #2f6fb2;
+    border-radius: 10px; padding: 12px 8px; margin: 0 0 6px; }
+  .subtitle { text-align: center; color: #555; font-size: 14px; margin: 0 0 20px; }
+  h2 { font-size: 19px; color: #2f6fb2; border-left: 8px solid #2f6fb2; padding: 2px 0 2px 10px; margin: 28px 0 10px; }
+  h2.green { color: #2e7d4f; border-left-color: #2e7d4f; }
+  h2.orange { color: #c05a17; border-left-color: #e07b39; }
+  h2.purple { color: #6a3fa0; border-left-color: #8e5fc0; }
+  h3 { font-size: 17px; color: #333; border-bottom: 2px solid #d7e5f2; padding-bottom: 2px; margin: 20px 0 8px; }
+  p { margin: 6px 0; }
+  .memo-box { border: 2px solid #2f6fb2; background: #eef5fc; border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .warn-box { border: 2px solid #c0392b; background: #fdf0ee; border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .deru { border-left: 6px solid #e0c96a; background: #fff8e1; border-radius: 6px; padding: 8px 14px; margin: 10px 0; font-size: 15px; }
+  ul, ol { margin: 6px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .figure { text-align: center; margin: 12px 0; }
+  .figure img { max-width: 100%; height: auto; border-radius: 6px; }
+  .figure .caption { font-size: 13px; color: #555; margin-top: 4px; }
+  .big { font-size: 18px; font-weight: bold; }
+  .point { color: #c0392b; font-weight: bold; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+  th, td { border: 1px solid #9db8d2; padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #eef5fc; color: #2f6fb2; }
+  .footer { text-align: center; color: #777; font-size: 13px; margin-top: 32px; }
+  .backlink{display:inline-block;margin-top:28px;background:#ff6b9d;color:#fff;font-weight:700;
+   text-decoration:none;padding:14px 22px;border-radius:999px;font-size:1.05rem}
+  @media print {
+    body { padding: 0; font-size: 14px; }
+    h1, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .figure, table { page-break-inside: avoid; }
+    h2, h3 { page-break-after: avoid; }
+  }
+
+  /* 重要ポイント節は赤文字（update42） */
+  .important-points { color: #c62828; }
+  .important-points li, .important-points b, .important-points strong, .important-points span { color: #c62828; }
+  h2.red { color: #c62828; border-left-color: #c62828; }
+
+  /* 覚える語マーカー（update43） */
+  .memo-key { background: #fff59d; font-weight: bold; padding: 0 2px; border-radius: 3px; }
+  .step-tag { display: inline-block; background: #1a1a5e; color: #fff; border-radius: 999px;
+    padding: 2px 14px; font-size: 14px; font-weight: bold; margin: 26px 0 4px; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<h1>中3数学 公式・解法の要点｜入試対策（ステップ1〜2 土台）</h1>
+<p class="subtitle">あいち情報専門学校 入試対策（1月13日・数学）</p>
+<p>入試ドリルと並べて使う、数学の最低限の公式と解法の型をまとめたシートです。ステップ1（基礎）の型と、ステップ2（標準）の型に分けてあります。ドリルで手が止まったら、まずこのシートで型を確認してから、もう一度問題に戻りましょう。</p>
+
+<p><span class="step-tag">ステップ1 基礎の型（12/27まで）</span></p>
+<h2>計算のきまり</h2>
+<ul>
+<li><b><span class="memo-key">計算の順序：</span></b> かけ算・わり算を、足し算・引き算より先に計算する</li>
+<li><b><span class="memo-key">累乗：</span></b> (-2)³＝-8、(-2)²＝4。かっこの中の符号まで含めて何乗するかで、答えの符号が変わる</li>
+<li><b><span class="memo-key">分配法則：</span></b> a(b＋c)＝ab＋ac。かっこを外すときは、中の全部の項にかける</li>
+</ul>
+<h2>展開と因数分解</h2>
+<ul>
+<li><b><span class="memo-key">(x＋a)(x＋b)＝x²＋(a＋b)x＋ab</span></b></li>
+<li><b><span class="memo-key">(x＋a)²＝x²＋2ax＋a²</span></b>／<b><span class="memo-key">(x−a)²＝x²−2ax＋a²</span></b></li>
+<li><b><span class="memo-key">(x＋a)(x−a)＝x²−a²</span></b></li>
+<li>因数分解は展開の逆。「足して前の数、かけて後ろの数」になる2数を探す</li>
+</ul>
+<h2>平方根</h2>
+<ul>
+<li><b><span class="memo-key">根号を小さくする：</span></b> √18＝3√2 のように、根号の中の数を平方数で割って外に出す</li>
+<li><b><span class="memo-key">√a × √b ＝ √(ab)</span></b> 根号の中どうしをかける</li>
+<li>足し算・引き算は、根号の中が同じ数どうしだけできる（3√2＋2√2＝5√2）</li>
+</ul>
+<h2>方程式の型</h2>
+<ul>
+<li><b><span class="memo-key">移項：</span></b> 項を反対側の辺へ移すと、符号が変わる。文字の項を左辺、数の項を右辺に集める</li>
+<li>小数・分数の係数は、両辺を何倍かして整数に直すと楽になる</li>
+<li><b><span class="memo-key">かっこを外す：</span></b> 引く方のかっこは、中の符号が全部変わる。-(3a−5)＝−3a＋5</li>
+</ul>
+
+<p><span class="step-tag">ステップ2 標準の型（12/29まで）</span></p>
+<h2 class="green">連立方程式・二次方程式</h2>
+<ul>
+<li><b><span class="memo-key">連立方程式：</span></b> 加減法（式どうしを足す・引いて1つの文字を消す）か、代入法で解く</li>
+<li><b><span class="memo-key">二次方程式：</span></b> 因数分解して (x−a)(x−b)＝0 の形にし、x＝a、b と解く</li>
+<li>両辺を x で割ると x＝0 の解が消えるので、割らない。右辺を0にしてから因数分解する</li>
+</ul>
+<h2 class="green">関数</h2>
+<ul>
+<li><b><span class="memo-key">比例：</span></b> y＝ax。<b><span class="memo-key">反比例：</span></b> y＝a/x</li>
+<li><b><span class="memo-key">一次関数：</span></b> y＝ax＋b。a＝傾き（変化の割合）、b＝切片</li>
+<li><b><span class="memo-key">直線の式の求め方：</span></b> 傾き a＝(yの増加量)÷(xの増加量) を求めてから、通る1点の座標を代入して b を出す</li>
+<li><b><span class="memo-key">2直線の交点：</span></b> 2つの式を連立方程式として解く</li>
+<li><b><span class="memo-key">y＝ax² の変化の割合：</span></b> x が p から q まで増加するとき、変化の割合は a(p＋q)</li>
+</ul>
+<h2 class="orange">図形</h2>
+<ul>
+<li><b><span class="memo-key">三平方の定理：</span></b> 直角三角形で、斜辺の2乗＝ほかの2辺の2乗の和</li>
+<li><b><span class="memo-key">円周角の定理：</span></b> 同じ弧に対する円周角は、中心角の半分。直径に対する円周角は90°</li>
+<li><b><span class="memo-key">相似：</span></b> 対応する辺の比はすべて等しい。面積比は相似比の2乗</li>
+<li>三角形の相似条件：2組の角がそれぞれ等しい／2組の辺の比とその間の角が等しい／3組の辺の比が等しい</li>
+</ul>
+<h2 class="orange">面積・体積</h2>
+<ul>
+<li><b><span class="memo-key">円：</span></b> 面積は πr²、円周は 2πr</li>
+<li><b><span class="memo-key">円錐の体積：</span></b> (1/3)×底面積×高さ</li>
+<li><b><span class="memo-key">直方体の対角線：</span></b> 対角線の2乗＝縦²＋横²＋高さ²</li>
+</ul>
+<h2 class="purple">確率・資料</h2>
+<ul>
+<li><b><span class="memo-key">確率：</span></b> 起こる場合の数 ÷ すべての場合の数。さいころ2個は36通りを基準に数える</li>
+<li><b><span class="memo-key">四分位範囲：</span></b> 第3四分位数 − 第1四分位数。箱ひげ図の箱の部分に、データの約半分が入る</li>
+<li><b><span class="memo-key">相対度数：</span></b> その階級の度数 ÷ 度数の合計</li>
+</ul>
+
+<h2 class="red">重要ポイント</h2>
+<div class="important-points">
+<ul>
+<li>計算の順序を守る（かけ算・わり算が先）。ここを間違えると、後ろの問題も連れて間違える</li>
+<li>移項したら符号を変える。かっこを外すとき、引く方のかっこの中は符号が全部変わる</li>
+<li>二次方程式で両辺を x で割らない（x＝0 の解が消える）</li>
+<li>円周角は中心角の半分。直径を見たら「90°」を思い出す</li>
+<li>面積比は相似比の2乗。辺の比と混同しない</li>
+<li>確率は「もれなく・重なりなく」数える。数え上げたら、全体の通り数と合っているか確かめる</li>
+</ul>
+</div>
+<p class="footer">Step Up 入試対策（数学）｜公式・解法の要点シート</p>
+<footer><a class="backlink" href="iori.html">← 中3トップへ戻る</a></footer>
+
+</div>
+</body>
+</html>
