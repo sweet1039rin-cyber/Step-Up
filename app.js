@@ -3157,6 +3157,55 @@ function seedDec2026Homework(){
  }catch(e){console.error('12月家庭学習の自動登録に失敗しました',e)}
 }
 seedDec2026Homework();
+
+// ============================================================
+// 入試対策課題の自動登録（壱凰のみ）
+// あいち情報専門学校の入試（2027-01-13・国語と数学）に向けた
+// 入試対策セット（国語：漢字・語句カード／文法の一問一答／読解の予想問題、
+// 数学：公式・解法の要点シート／入試ドリル）の勉強タスク9件を登録する。
+// 冬休みにステップ1（基礎）→ステップ2（標準）→ステップ3（応用）と
+// 前倒しで進める計画に合わせ、期限は段階別に分ける
+// （ステップ1＝2026-12-27、ステップ2＝2026-12-29、ステップ3＝2026-12-31）。
+// 年明けの仕上げ（予想問題の解き直し・総復習）は2027-01-12（試験前日）。
+// 既存の課題には一切手を付けない。実行済みかどうかは localStorage の
+// フラグキーで管理し、同じタイトルの課題が既にある場合は入れない。
+// ============================================================
+const NYUSHI_2027_SEED_FLAG_KEY='stepup-seeded-nyushi-2027';
+const NYUSHI_2027_SEED_ITEMS=[
+ {subject:'国語',title:'入試対策 国語 漢字・語句カード ステップ1 基礎',material:'アプリ教材（国語 暗記カード）',progressType:'check',deadline:'2026-12-27'},
+ {subject:'数学',title:'入試対策 数学 公式シート＋ドリル ステップ1 基礎',material:'アプリ教材（数学 公式シート・ドリル）',progressType:'check',deadline:'2026-12-27'},
+ {subject:'国語',title:'入試対策 国語 文法の一問一答 ステップ1〜2',material:'アプリ教材（国語 一問一答）',progressType:'check',deadline:'2026-12-29'},
+ {subject:'国語',title:'入試対策 国語 読解 ステップ2 標準（説明文）',material:'アプリ教材（国語 読解の予想問題）',progressType:'check',deadline:'2026-12-29'},
+ {subject:'数学',title:'入試対策 数学ドリル ステップ2 標準',material:'アプリ教材（数学 ドリル）',progressType:'check',deadline:'2026-12-29'},
+ {subject:'国語',title:'入試対策 国語 読解 ステップ3 応用（小説）',material:'アプリ教材（国語 読解の予想問題）',progressType:'check',deadline:'2026-12-31'},
+ {subject:'数学',title:'入試対策 数学ドリル ステップ3 応用',material:'アプリ教材（数学 ドリル）',progressType:'check',deadline:'2026-12-31'},
+ {subject:'国語',title:'入試対策 仕上げ 国語 読解の解き直しと総復習',material:'アプリ教材（国語 読解の予想問題）',progressType:'check',deadline:'2027-01-12'},
+ {subject:'数学',title:'入試対策 仕上げ 数学 ドリルの解き直しと総復習',material:'アプリ教材（数学 ドリル）',progressType:'check',deadline:'2027-01-12'}
+];
+function seedNyushi2027(){
+ try{
+  if(localStorage.getItem(NYUSHI_2027_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='iori';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  NYUSHI_2027_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`${childId}-custom-nyushi2027-${index+1}`,subject:def.subject,title:def.title,scope:'',
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:'',progressType:def.progressType,source:'nyushi2027-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(NYUSHI_2027_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('入試対策課題の自動登録に失敗しました',e)}
+}
+seedNyushi2027();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
 function populateAssignmentMaterialList(){
