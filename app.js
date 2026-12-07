@@ -3206,6 +3206,86 @@ function seedNyushi2027(){
  }catch(e){console.error('入試対策課題の自動登録に失敗しました',e)}
 }
 seedNyushi2027();
+
+// ============================================================
+// 模試問題（数学・11月全県模試対策）の自動登録（壱凰のみ）
+// 赤城さんのInstagramリールで紹介されていた11月全県模試対策の
+// 数学の問題を書き起こした教材ページ（大問6つ）の勉強タスク3件を登録する。
+// 12月11日の実力テストに向け、前半（大問1〜3）・後半（大問4〜6）と
+// 解き直しの3件に分け、期限はすべて2026-12-10（実力テスト前日）。
+// 既存の課題には一切手を付けない。実行済みかどうかは localStorage の
+// フラグキーで管理し、同じタイトルの課題が既にある場合は入れない。
+// ============================================================
+const AKAGI_2026_SEED_FLAG_KEY='stepup-seeded-akagi-2026';
+const AKAGI_2026_SEED_ITEMS=[
+ {subject:'数学',title:'模試問題（数学・11月）に挑戦しよう（大問1〜3）',material:'アプリ教材（数学 模試問題）',progressType:'check',deadline:'2026-12-10'},
+ {subject:'数学',title:'模試問題（数学・11月）に挑戦しよう（大問4〜6）',material:'アプリ教材（数学 模試問題）',progressType:'check',deadline:'2026-12-10'},
+ {subject:'数学',title:'模試問題（数学・11月）間違えた問題の解き直し',material:'アプリ教材（数学 模試問題）',progressType:'check',deadline:'2026-12-10'}
+];
+function seedAkagi2026(){
+ try{
+  if(localStorage.getItem(AKAGI_2026_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='iori';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  AKAGI_2026_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`${childId}-custom-akagi2026-${index+1}`,subject:def.subject,title:def.title,scope:'',
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:'',progressType:def.progressType,source:'akagi2026-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(AKAGI_2026_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('模試問題（数学・11月）の自動登録に失敗しました',e)}
+}
+seedAkagi2026();
+
+// ============================================================
+// 模試問題（数学・12月全県模試&実力テスト対策）の自動登録（壱凰のみ）
+// 赤城さんのInstagramリールで紹介されていた12月全県模試&
+// 実力テスト対策の数学の問題を書き起こした教材ページ（大問5つ）の
+// 勉強タスク3件を登録する。前半（大問1〜2）・後半（大問3〜5）と
+// 解き直しの3件に分け、期限はすべて2026-12-10（実力テスト前日）。
+// 既存の課題には一切手を付けない。実行済みかどうかは localStorage の
+// フラグキーで管理し、同じタイトルの課題が既にある場合は入れない。
+// ============================================================
+const AKAGI_DEC_2026_SEED_FLAG_KEY='stepup-seeded-akagi-dec-2026';
+const AKAGI_DEC_2026_SEED_ITEMS=[
+ {subject:'数学',title:'模試問題（数学・12月）に挑戦しよう（大問1〜2）',material:'アプリ教材（数学 模試問題）',progressType:'check',deadline:'2026-12-10'},
+ {subject:'数学',title:'模試問題（数学・12月）に挑戦しよう（大問3〜5）',material:'アプリ教材（数学 模試問題）',progressType:'check',deadline:'2026-12-10'},
+ {subject:'数学',title:'模試問題（数学・12月）間違えた問題の解き直し',material:'アプリ教材（数学 模試問題）',progressType:'check',deadline:'2026-12-10'}
+];
+function seedAkagiDec2026(){
+ try{
+  if(localStorage.getItem(AKAGI_DEC_2026_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='iori';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  AKAGI_DEC_2026_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`${childId}-custom-akagidec2026-${index+1}`,subject:def.subject,title:def.title,scope:'',
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:'',progressType:def.progressType,source:'akagi-dec2026-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(AKAGI_DEC_2026_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('模試問題（数学・12月）の自動登録に失敗しました',e)}
+}
+seedAkagiDec2026();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
 function populateAssignmentMaterialList(){
