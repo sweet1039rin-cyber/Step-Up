@@ -3286,6 +3286,54 @@ function seedAkagiDec2026(){
  }catch(e){console.error('模試問題（数学・12月）の自動登録に失敗しました',e)}
 }
 seedAkagiDec2026();
+// ============================================================
+// 冬休み課題の自動登録（中1・朔埜のみ）
+// 令和8年度1年生冬休み課題プリントの12件を、期末対策シードと
+// 同じ形のカスタム課題として登録する。期限・範囲・メモ・目標
+// ページ数はプリントどおりに項目ごとに設定する。
+// 実行済みかどうかは localStorage のフラグキーで管理し、
+// 同じタイトルの課題が既にある場合は、その項目は入れない。
+// ============================================================
+const WINTER_2026_SAKUYA_SEED_FLAG_KEY='stepup-seeded-winter2026-sakuya';
+const WINTER_2026_SAKUYA_SEED_ITEMS=[
+ {subject:'国語',title:'ウインタースクール 国語',material:'ウインタースクール',scope:'補充ページなし。○つけまで',deadline:'2027-01-07',note:'1/7に課題テスト（範囲はウインタースクール）',progressType:'numeric',total:null},
+ {subject:'数学',title:'ウインタースクール 数学',material:'ウインタースクール',scope:'補充ページP47まで全部。○つけまで',deadline:'2027-01-07',note:'1/7に課題テスト（範囲はウインタースクール）',progressType:'numeric',total:null},
+ {subject:'社会',title:'ウインタースクール 社会',material:'ウインタースクール',scope:'補充ページなし。○つけまで',deadline:'2027-01-08',note:'1/8に課題テスト（範囲はウインタースクール）',progressType:'numeric',total:null},
+ {subject:'理科',title:'ウインタースクール 理科',material:'ウインタースクール',scope:'補充ページP61まで（P62〜63はやらなくてよい）。○つけまで',deadline:'2027-01-08',note:'1/8に課題テスト（範囲はウインタースクール）',progressType:'numeric',total:null},
+ {subject:'英語',title:'ウインタースクール 英語',material:'ウインタースクール',scope:'補充ページP14まで（P15はやらなくてよい）。○つけまで',deadline:'2027-01-08',note:'1/8に課題テスト（範囲はウインタースクール）',progressType:'numeric',total:null},
+ {subject:'国語',title:'国語の学習',material:'国語の学習',scope:'p36・37、p51・52、p70〜p75、p92・93、p98・99',deadline:'2027-01-12',note:'職員室前の配付物ロッカーに提出',progressType:'numeric',total:14},
+ {subject:'社会',title:'地理の学習ノート',material:'地理の学習ノート',scope:'P34まで○つけ（本誌P52〜P67を見てやる）',deadline:'2027-01-08',note:'職員室前の配布物ロッカーの上に提出',progressType:'numeric',total:null},
+ {subject:'数学',title:'数学の友',material:'数学の友',scope:'〜P111（授業で点検していない分）、P148〜155',deadline:'2027-01-13',note:'各クラス1回目の数学の授業に提出（期限は仮）',progressType:'numeric',total:null},
+ {subject:'理科',title:'理科の完全学習ノート（青ノート）',material:'理科の完全学習ノート',scope:'P30〜38、○つけまで',deadline:'2027-01-15',note:'教室の背面ロッカーの上に提出。早出しOK（担当の先生へ直接）。3学期の評価・学年末テスト範囲',progressType:'numeric',total:9},
+ {subject:'英語',title:'音読練習 Unit5〜8',material:'タブレット',scope:'Unit5〜Unit8まで',deadline:'2027-01-31',note:'提出はなし。1月中に音読テストを実施予定（期限は仮）',progressType:'check'},
+ {subject:'音楽',title:'音楽レポート（箏について調べよう）',material:'レポート用紙',scope:'A4一枚',deadline:'2027-01-07',note:'',progressType:'check'},
+ {subject:'総合',title:'職業調べのプリント',material:'プリント',scope:'',deadline:'2027-01-07',note:'',progressType:'check'}
+];
+function seedWinter2026Sakuya(){
+ try{
+  if(localStorage.getItem(WINTER_2026_SAKUYA_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='sakuya';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  WINTER_2026_SAKUYA_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`sakuya-custom-winter2026-${index+1}`,subject:def.subject,title:def.title,scope:def.scope,
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:def.note,progressType:def.progressType,source:'winter2026-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   if(def.progressType==='numeric'){entry.current=0;entry.total=def.total;entry.unit='ページ'}
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(WINTER_2026_SAKUYA_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('冬休み課題の自動登録に失敗しました',e)}
+}
+seedWinter2026Sakuya();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
 function populateAssignmentMaterialList(){
