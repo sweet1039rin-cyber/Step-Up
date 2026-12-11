@@ -806,6 +806,7 @@ function updateTodayPlanTask(rawIndex,patch){
 // Sprint 66: 「自分で計画を作る」タブの描画・操作
 // ============================================================
 function renderManualPlanList(){
+ renderTodayNyushiMissionBanner();
  const listEl=document.querySelector('#manualPlanList');
  if(!listEl)return;
  const raw=getRawCustomTasks();
@@ -867,12 +868,74 @@ function bindManualPlanListEvents(){
   };
  });
 }
+// ============================================================
+// 今日の入試ミッションを計画画面で必ず目に入るようにする（壱凰のみ）
+// ・期限が今日の「入試ミッション：…」課題を、計画画面のタブ直下に
+//   目立つ枠で表示する（自分で計画を作る／AIコーチの両タブで見える）。
+// ・計画画面を開いた時点で、今日のミッションが今日の計画に入って
+//   いなければ自動で追加する。ただし本人が「計画から外す」で外した
+//   形跡（archived）がある場合は自動で戻さず、枠＋1タップ追加ボタン
+//   の表示だけにする（本人の意思を上書きしない）。
+// ・今日のミッションが無い日（1/1など）は枠自体を表示しない。
+// ・完了済みの日は「完了 ✓」表示にする。
+// ============================================================
+function getTodayNyushiMission(){
+ if(current!=='iori')return null;
+ return ProgressEngine.getAll('iori').find(it=>it.title&&it.title.startsWith('入試ミッション：')&&it.deadline===PLAN_DATE)||null;
+}
+function todayMissionPlanState(mission){
+ const raw=getRawCustomTasks();
+ const entry=raw.find(t=>t[3]===mission.id||t[1]===mission.title);
+ if(!entry)return 'none';
+ return (entry[4]&&entry[4].archived)?'archived':'in-plan';
+}
+function ensureTodayNyushiMissionInPlan(){
+ const mission=getTodayNyushiMission();
+ if(!mission||mission.done)return;
+ if(todayMissionPlanState(mission)!=='none')return;
+ addAssignmentToTodayPlan(mission.id,mission.title,'19:00',40,{});
+}
+function renderTodayNyushiMissionBanner(){
+ const tabs=document.querySelector('.planner-mode-tabs');
+ if(!tabs)return;
+ let banner=document.querySelector('#todayNyushiMissionBanner');
+ const mission=getTodayNyushiMission();
+ if(!mission){if(banner)banner.remove();return}
+ if(!banner){
+  banner=document.createElement('section');
+  banner.id='todayNyushiMissionBanner';
+  banner.className='utility-card';
+  banner.style.cssText='border:2px solid #1a1a5e;background:#eef4ff;margin-bottom:14px';
+  tabs.after(banner);
+ }
+ const state=todayMissionPlanState(mission);
+ let statusHtml;
+ if(mission.done)statusHtml='<p style="margin:6px 0 0;color:#2e7d32;font-weight:bold">完了 ✓ おつかれさま</p>';
+ else if(state==='in-plan')statusHtml='<p style="margin:6px 0 0;color:#2e7d32;font-weight:bold">今日の計画に入っています。下の「今日の計画」で時刻を調整できます。</p>';
+ else statusHtml='<button type="button" id="todayNyushiMissionAddBtn" class="plan-edit-btn" style="margin-top:8px">今日の計画に入れる</button>';
+ banner.innerHTML=`<div class="card-title"><span>🎓</span><h2>今日の入試ミッション</h2></div><p style="margin:4px 0 0;font-weight:bold">${escapeHtml(mission.title)}</p>${statusHtml}`;
+ const addBtn=banner.querySelector('#todayNyushiMissionAddBtn');
+ if(addBtn)addBtn.onclick=()=>{
+  const startTime=document.querySelector('#manualPlanAssignmentStart')?.value||'19:00';
+  // archived（外した形跡）がある場合は、その項目を復活させる
+  const raw=getRawCustomTasks();
+  const idx=raw.findIndex(t=>(t[3]===mission.id||t[1]===mission.title)&&(t[4]&&t[4].archived));
+  if(idx>-1){raw[idx][4].archived=false;raw[idx][4].updatedAt=new Date().toISOString();saveRawCustomTasks(raw)}
+  else addAssignmentToTodayPlan(mission.id,mission.title,startTime,40,{});
+  renderManualPlanList();render();
+ };
+}
 function populateManualPlanAssignmentSelect(){
  const sel=document.querySelector('#manualPlanAssignmentSelect');
  if(!sel)return;
  const items=ProgressEngine.getAll(current).filter(it=>!it.done);
+ const todayMission=getTodayNyushiMission();
+ if(todayMission&&!todayMission.done){
+  const mi=items.findIndex(it=>it.id===todayMission.id);
+  if(mi>0){const [m]=items.splice(mi,1);items.unshift(m)}
+ }
  sel.innerHTML=items.length
-  ?items.map(it=>`<option value="${it.id}" data-title="${escapeHtml(it.title)}">${escapeHtml(it.subject?it.subject+'\uff1a':'')}${escapeHtml(it.title)}</option>`).join('')
+  ?items.map(it=>`<option value="${it.id}" data-title="${escapeHtml(it.title)}">${todayMission&&it.id===todayMission.id?'【今日の入試ミッション】':''}${escapeHtml(it.subject?it.subject+'\uff1a':'')}${escapeHtml(it.title)}</option>`).join('')
   :'<option value="">\u672a\u5b8c\u4e86\u306e\u8ab2\u984c\u304c\u3042\u308a\u307e\u305b\u3093</option>';
 }
 document.querySelector('#manualPlanAddAssignmentBtn')?.addEventListener('click',()=>{
@@ -2392,7 +2455,7 @@ let generatedPlan=[];
 function toMinutes(value){const [h,m]=value.split(':').map(Number);return h*60+m}
 function asTime(total){total%=1440;return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`}
 function priorityRank(p){return p==='urgent'?1:p==='school'?2:p==='review'?4:5}
-function openPlanner(){plannerPerson.textContent=data[current].name+' / 今日の学習計画';generatedPlan=[];planPreview.innerHTML='<div class="empty-state">条件を選んで「計画を作る」を押してください。</div>';applyPlanBtn.disabled=true;setPlannerMode('manual');renderManualPlanList();populateManualPlanAssignmentSelect();show(plannerScreen)}
+function openPlanner(){plannerPerson.textContent=data[current].name+' / 今日の学習計画';generatedPlan=[];planPreview.innerHTML='<div class="empty-state">条件を選んで「計画を作る」を押してください。</div>';applyPlanBtn.disabled=true;setPlannerMode('manual');ensureTodayNyushiMissionInPlan();renderManualPlanList();populateManualPlanAssignmentSelect();show(plannerScreen)}
 function setPlannerMode(mode){
  document.querySelector('#plannerManualSection').classList.toggle('hidden',mode!=='manual');
  document.querySelector('#plannerAiSection').classList.toggle('hidden',mode!=='ai');
@@ -2419,7 +2482,7 @@ generatePlanBtn.onclick=()=>{
  planPreview.innerHTML=result.map((t,i)=>`<article><b>${String(i+1).padStart(2,'0')}</b><time>${t[0]}</time><span><strong>${t[1]}</strong><small>${t[2]}</small></span></article>`).join('');
  applyPlanBtn.disabled=false;
 };
-applyPlanBtn.onclick=()=>{if(!generatedPlan.length)return;const saved=JSON.parse(localStorage.getItem(key())||'{}');saved.customTasks=generatedPlan;saved.checks={};localStorage.setItem(key(),JSON.stringify(saved));render();show(mission)};
+applyPlanBtn.onclick=()=>{if(!generatedPlan.length)return;const saved=JSON.parse(localStorage.getItem(key())||'{}');saved.customTasks=generatedPlan.slice();const mission=getTodayNyushiMission();if(mission&&!mission.done&&todayMissionPlanState(mission)!=='archived'&&!saved.customTasks.some(t=>t[3]===mission.id||t[1]===mission.title)){saved.customTasks.push(['19:00',mission.title,'40分',mission.id,{archived:false,pageStart:null,pageEnd:null,problemRange:'',memo:'',updatedAt:new Date().toISOString()}])}saved.checks={};localStorage.setItem(key(),JSON.stringify(saved));render();show(mission)};
 restorePlanBtn.onclick=()=>{if(!confirm('今日の計画を初期状態に戻しますか？'))return;const saved=JSON.parse(localStorage.getItem(key())||'{}');delete saved.customTasks;saved.checks={};localStorage.setItem(key(),JSON.stringify(saved));render();show(mission)};
 
 // Sprint 6: AI learning manager and deadline-based assignments
