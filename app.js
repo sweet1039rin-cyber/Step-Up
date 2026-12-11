@@ -2348,7 +2348,26 @@ function defaultLinks(childId){
    {name:'📚 期末テスト対策',url:'study/sakuya.html'}
   ];
  }
- return [{name:'📚 期末テスト対策',url:'study/iori.html'}];
+ // 壱凰の勉強ページは入試対策が主役になったため、入口の名前も実態に合わせる（update58）
+ return [{name:'🎓 入試対策・勉強ページ',url:'study/iori.html'}];
+}
+function migrateIoriStudyLinkName(childId,list){
+ // 既存の保存データ（localStorage／Firebase同期）に入っている旧名
+ // 「📚 期末テスト対策」（study/iori.html へのリンク）だけを新名に書き換える。
+ // 本人が自分で付けた別の名前や、朔埜側のリンクは上書きしない。
+ // リンク自体が無い（✕で消した）場合は復活させない。
+ if(childId!=='iori'||!Array.isArray(list))return false;
+ let changed=false;
+ list.forEach(link=>{
+  if(!link||typeof link!=='object')return;
+  const url=String(link.url||'').trim().replace(/^\.\//,'');
+  const name=String(link.name||'').trim().replace(/\s+/g,'');
+  if((url==='study/iori.html'||url.endsWith('/study/iori.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策')){
+   link.name='🎓 入試対策・勉強ページ';
+   changed=true;
+  }
+ });
+ return changed;
 }
 function getLinks(childId){
  // キーが無い時だけ初期値を投入する（既存データは上書きしない）
@@ -2357,7 +2376,14 @@ function getLinks(childId){
   saveLinks(childId,list);
   return list;
  }
- try{const parsed=JSON.parse(localStorage.getItem(linkShelfKey(childId))||'[]');return Array.isArray(parsed)?parsed:[]}catch(e){return []}
+ try{
+  const parsed=JSON.parse(localStorage.getItem(linkShelfKey(childId))||'[]');
+  const list=Array.isArray(parsed)?parsed:[];
+  // 旧名の入口ボタンが保存データに残っていたら新名へ移行して保存し直す
+  // （同期で旧名が戻ってきても、読み込みのたびに直る）
+  if(migrateIoriStudyLinkName(childId,list))saveLinks(childId,list);
+  return list;
+ }catch(e){return []}
 }
 function saveLinks(childId,list){localStorage.setItem(linkShelfKey(childId),JSON.stringify(list))}
 function ensureLinkShelfStyles(){
