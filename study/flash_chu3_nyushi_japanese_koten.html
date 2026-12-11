@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中3国語 暗記カード｜入試対策（古典・漢文）｜Step Up 入試対策</title>
+<style>
+:root{--ink:#1c2733;--accent:#ff6b9d;--navy:#1a1a5e;--line:#d9e2ec;--soft:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);
+ font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+ font-size:18px;line-height:1.85;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 56px}
+h1{font-size:1.55rem;line-height:1.45;border-bottom:4px solid var(--accent);padding-bottom:.35em;margin:.4em 0 .8em}
+p{margin:.6em 0}
+.backlink{display:inline-block;margin-top:28px;background:var(--accent);color:#fff;font-weight:700;
+ text-decoration:none;padding:14px 22px;border-radius:999px;font-size:1.05rem}
+.toplink{font-size:.95rem;margin-bottom:4px}
+.toplink a{color:var(--navy)}
+footer{margin-top:10px}
+@media (max-width:600px){body{font-size:17px}.wrap{padding:14px 12px 48px}h1{font-size:1.35rem}}
+.progress-text{font-weight:700;margin:16px 0 6px;font-size:1.1rem}
+.progress-bar{height:16px;background:var(--soft);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);width:0;transition:width .3s}
+.card-scene{perspective:1200px;margin:20px 0 6px}
+.fcard{position:relative;width:100%;height:400px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s;-webkit-tap-highlight-color:transparent}
+.fcard.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ border:3px solid var(--navy);border-radius:18px;padding:24px 18px;overflow:hidden;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff}
+.face.back{transform:rotateY(180deg);background:var(--soft);border-color:var(--accent)}
+.face-label{font-size:.85rem;font-weight:700;color:var(--accent);letter-spacing:.2em;margin-bottom:12px}
+.face-label.ans{color:var(--navy)}
+.face-text{font-size:1.3rem;font-weight:700;line-height:1.65}
+.face-note{margin-top:14px;font-size:.98rem;color:#54677a;line-height:1.65}
+.tap-hint{margin-top:16px;font-size:.9rem;color:#8a97a5}
+.judge{display:flex;gap:12px;margin-top:16px}
+.jbtn{flex:1;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
+ border:3px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:64px}
+.jbtn.known{background:var(--accent);border-color:var(--accent);color:#fff}
+.jbtn:active{transform:scale(.98)}
+.round-info{text-align:center;color:#54677a;font-size:.95rem;margin-top:12px}
+.done-box{border:3px solid var(--accent);border-radius:18px;padding:32px 20px;text-align:center;background:#fff5f8;margin-top:22px}
+.done-title{font-size:1.5rem;font-weight:700;color:#c2255c;margin:.2em 0}
+.restart{max-width:340px;margin:16px auto 0;display:block;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="toplink"><a href="iori.html">← 中3トップへ戻る</a></p>
+<h1>中3国語 暗記カード｜入試対策（古典・漢文）</h1>
+<p>あいち情報専門学校の入試（1月13日）に向けた、国語の古典・漢文の暗記カード全50枚です。1〜25番が古文（歴史的仮名遣い・古語・係り結び・助動詞・和歌の修辞・有名作品）、26〜50番が漢文（返り点・置き字・再読文字・否定・疑問と反語・使役と受身・故事成語）です。まとめシートと並べて使うと、目で見て覚えやすくなります。カードをタップすると答えが見えます。答えを見たら「覚えた」「まだ」で教えてください。「まだ」のカードだけが次の周に出てきます。</p>
+<div class="progress-text" id="progressText"></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div id="playArea">
+<div class="card-scene"><div class="fcard" id="fcard">
+<div class="face front"><div class="face-label">も　ん　だ　い</div><div class="face-text" id="frontText"></div><div class="tap-hint">タップで答えを見る</div></div>
+<div class="face back"><div class="face-label ans">こ　た　え</div><div class="face-text" id="backText"></div><div class="face-note" id="backNote"></div></div>
+</div></div>
+<div class="judge" id="judgeBtns" style="visibility:hidden">
+<button class="jbtn still" id="btnStill" type="button">まだ</button>
+<button class="jbtn known" id="btnKnown" type="button">覚えた</button>
+</div>
+<p class="round-info" id="roundInfo"></p>
+</div>
+<div id="doneArea" style="display:none">
+<div class="done-box"><p class="done-title">🎉 全部おぼえた！</p><p id="doneText"></p>
+<button class="jbtn known restart" id="btnRestart" type="button">最初からもう一度</button></div>
+</div>
+<footer><a class="backlink" href="iori.html">← 中3トップへ戻る</a> <a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>
+</div>
+<script>
+var CARDS = [
+ {
+  "q": "【1】歴史的仮名遣い「かは」「こひ」「おもふ」「かへる」は、今の読み方では？",
+  "a": "かわ／こい／おもう／かえる",
+  "n": "語の途中・終わりの「は・ひ・ふ・へ・ほ」は「わ・い・う・え・お」と読む（は行転呼）。語の初めの「は行」はそのまま読む。"
+ },
+ {
+  "q": "【2】歴史的仮名遣い「を」「ぢ」「づ」「ゐ」「ゑ」は、今の読み方では？",
+  "a": "お／じ／ず／い／え",
+  "n": "助詞の「は・へ・を」は、発音は「わ・え・お」でも、書くときはそのまま。"
+ },
+ {
+  "q": "【3】古語「あはれ」の意味は？",
+  "a": "しみじみとした感動や趣（おもむき）",
+  "n": "「あはれなり」で「しみじみと心にしみる」さま。"
+ },
+ {
+  "q": "【4】古語「をかし」の意味は？",
+  "a": "趣がある・風情がある・おもしろい",
+  "n": "明るく知的な美しさやおもしろさを表す。"
+ },
+ {
+  "q": "【5】古語「いと」の意味は？",
+  "a": "とても・たいそう",
+  "n": "程度が大きいことを表す。「いとをかし」＝とても趣がある。"
+ },
+ {
+  "q": "【6】古語「やうやう」の意味は？",
+  "a": "だんだん・しだいに",
+  "n": "「やうやう白くなりゆく」＝だんだん白くなっていく。"
+ },
+ {
+  "q": "【7】古語「つとめて」の意味は？",
+  "a": "早朝・朝早く",
+  "n": "名詞として「朝早く」の意味で使うことが多い。"
+ },
+ {
+  "q": "【8】古語「いみじ」の意味は？",
+  "a": "程度がはなはだしい（たいそう・すばらしい／ひどい）",
+  "n": "良い場合にも悪い場合にも使う。文脈で判断する。"
+ },
+ {
+  "q": "【9】古語「ありがたし」の意味は？",
+  "a": "めったにない・貴重である",
+  "n": "今の「感謝」の意味とは違うので注意。"
+ },
+ {
+  "q": "【10】古語「うつくし」の意味は？",
+  "a": "かわいらしい",
+  "n": "小さくてかわいいものへの愛情を表す。今の「美しい」とは少し違う。"
+ },
+ {
+  "q": "【11】古語「あさまし」の意味は？",
+  "a": "驚きあきれる・情けない",
+  "n": "思いがけないことに驚き、あきれる気持ち。"
+ },
+ {
+  "q": "【12】古語「かなし」の意味は？",
+  "a": "いとしい・かわいい（／悲しい）",
+  "n": "古文では「いとしい」の意味で使われることが多い。"
+ },
+ {
+  "q": "【13】係り結び：係助詞「ぞ・なむ・や・か」の結びは、どの活用形になる？",
+  "a": "連体形",
+  "n": "例「花ぞ咲く」ではなく「花ぞ咲ける」のように、文末が連体形で結ばれる。"
+ },
+ {
+  "q": "【14】係り結び：係助詞「こそ」の結びは、どの活用形になる？",
+  "a": "已然形",
+  "n": "「こそ〜已然形」が係り結びのもう一つの型。"
+ },
+ {
+  "q": "【15】助動詞「けり」の意味は？",
+  "a": "過去（〜た）／詠嘆（〜だなあ）",
+  "n": "「昔、男ありけり」＝昔、男がいた。"
+ },
+ {
+  "q": "【16】助動詞「たり」の意味は？",
+  "a": "完了（〜た）／存続（〜ている）",
+  "n": "完了の助動詞には「ぬ・つ」もある。"
+ },
+ {
+  "q": "【17】助動詞「む」の主な意味は？",
+  "a": "推量（〜だろう）／意志（〜しよう）",
+  "n": "勧誘（〜しよう）や適当の意味もある。主語が自分なら意志が多い。"
+ },
+ {
+  "q": "【18】助動詞「べし」の主な意味は？",
+  "a": "推量（〜だろう）・当然（〜はずだ／〜べきだ）・可能・意志・命令・適当",
+  "n": "意味が多い助動詞。文脈で見分ける。"
+ },
+ {
+  "q": "【19】助動詞「まじ」の意味は？",
+  "a": "打消推量（〜ないだろう）／禁止（〜てはいけない）",
+  "n": "「べし」の打ち消しにあたる。"
+ },
+ {
+  "q": "【20】助動詞「なり」の2つの意味と見分け方は？",
+  "a": "断定（〜である）／伝聞・推定（〜そうだ・〜ようだ）",
+  "n": "体言・連体形につく「なり」は断定、終止形につく「なり」は伝聞・推定。"
+ },
+ {
+  "q": "【21】和歌の修辞「枕詞」とは？例も答えよう。",
+  "a": "特定の言葉の前に置く決まった言葉。例「あしひきの」→山、「ちはやぶる」→神",
+  "n": "5音のものが多い。意味よりも調子を整える働き。"
+ },
+ {
+  "q": "【22】和歌の修辞「掛詞」とは？",
+  "a": "同じ音の言葉に、二つの意味を重ねる表現",
+  "n": "例「まつ」に「待つ」と「松」を重ねる。"
+ },
+ {
+  "q": "【23】和歌の修辞「体言止め」と「切れ字」とは？",
+  "a": "体言止め＝歌の終わりを体言（名詞）で止める。切れ字＝「や・かな・けり」など、感動や切れ目を表す語",
+  "n": "序詞は7音以上で特定の言葉を導く表現、縁語は意味のつながりのある言葉どうし。"
+ },
+ {
+  "q": "【24】『竹取物語』『枕草子』『源氏物語』の作者とジャンルは？",
+  "a": "竹取物語＝作者不明・物語／枕草子＝清少納言・随筆／源氏物語＝紫式部・物語",
+  "n": "いずれも平安時代の作品。"
+ },
+ {
+  "q": "【25】『平家物語』『徒然草』『奥の細道』の作者（または時代）とジャンルは？",
+  "a": "平家物語＝作者不明・鎌倉時代・軍記物語／徒然草＝吉田兼好・随筆／奥の細道＝松尾芭蕉・江戸時代・俳諧紀行",
+  "n": "万葉集（奈良）・古今和歌集（平安）・新古今和歌集（鎌倉）は和歌集。"
+ },
+ {
+  "q": "【26】返り点「レ点」の読み方は？",
+  "a": "すぐ下の字を先に読み、上の字に戻る",
+  "n": "例「不レ知」→「知らず」。返り点の中で最も優先される。"
+ },
+ {
+  "q": "【27】返り点「一・二点」の読み方は？",
+  "a": "「二」の付いた字を先に読み、「一」の付いた字に戻る",
+  "n": "2字以上を飛ばして返るときに使う。"
+ },
+ {
+  "q": "【28】返り点「上・下点」と、返り点の優先順位は？",
+  "a": "上・下点＝一・二点より大きく返る。優先順位は「レ点→一・二点→上・下点」",
+  "n": "小さい返り（近い返り）から先に処理する。"
+ },
+ {
+  "q": "【29】置き字とは？代表的な字を挙げよう。",
+  "a": "書き下し文では読まない（書かない）字。例：而・於・乎・也",
+  "n": "也・乎・哉は文末の調子、於・于は場所など、而はつなぎに置かれることが多い。"
+ },
+ {
+  "q": "【30】書き下し文を作る手順は？",
+  "a": "①返り点で読む順番を決める ②置き字を飛ばす ③送り仮名を補う ④決まった字は仮名に開く",
+  "n": "例「之」→「これ」、「曰」→「曰はく」。"
+ },
+ {
+  "q": "【31】再読文字「未」の読みと意味は？",
+  "a": "未だ〜ず（まだ〜していない）",
+  "n": "1つの字を2か所に分けて2度読む字を再読文字という。"
+ },
+ {
+  "q": "【32】再読文字「将」の読みと意味は？",
+  "a": "将に〜んとす（今にも〜しようとする）",
+  "n": "「まさに〜んとす」と読む。"
+ },
+ {
+  "q": "【33】再読文字「当」の読みと意味は？",
+  "a": "当に〜べし（当然〜すべきだ／〜はずだ）",
+  "n": "「まさに〜べし」と読む。"
+ },
+ {
+  "q": "【34】再読文字「須」「宜」の読みと意味は？",
+  "a": "須らく〜べし（ぜひ〜すべきだ）／宜しく〜べし（〜するのがよい）",
+  "n": "どちらも「〜べし」で結ばれる。"
+ },
+ {
+  "q": "【35】再読文字「猶」「盍」の読みと意味は？",
+  "a": "猶ほ〜ごとし（ちょうど〜のようだ）／盍ぞ〜ざる（どうして〜しないのか）",
+  "n": "「盍」は「なんぞ」と読む。"
+ },
+ {
+  "q": "【36】否定の字「不」の読みと意味は？",
+  "a": "〜ず（〜ない）",
+  "n": "例「不知」→「知らず」。否定を見落とすと意味が反対になる。"
+ },
+ {
+  "q": "【37】否定の字「無」「非」「莫」の読みと意味は？",
+  "a": "無＝〜なし（〜がない）／非＝〜にあらず（〜ではない）／莫＝〜なかれ（〜してはいけない）",
+  "n": "「莫」は禁止の意味で使われることが多い。"
+ },
+ {
+  "q": "【38】疑問の字「何」「安」の読みと意味は？",
+  "a": "何＝なに／なんぞ（どうして）／安＝いづくんぞ・なんぞ（どうして）",
+  "n": "疑問や反語を表す。"
+ },
+ {
+  "q": "【39】反語の形「豈〜乎（哉）」の読みと意味は？",
+  "a": "豈に〜んや（どうして〜だろうか。いや、〜ない）",
+  "n": "反語は、疑問の形で強い否定を表す。"
+ },
+ {
+  "q": "【40】使役の字「使」「令」の読み方と意味は？",
+  "a": "〜をして〜しむ（〜に〜させる）",
+  "n": "「遣」も使役に使われる。"
+ },
+ {
+  "q": "【41】受身の字「見」「被」の読み方と意味は？",
+  "a": "〜る・〜らる（〜される）",
+  "n": "例「見笑」＝笑われる。"
+ },
+ {
+  "q": "【42】故事成語「温故知新」の意味と出典は？",
+  "a": "古いことを学び直して、新しい知識や考え方を得ること。『論語』",
+  "n": "「故きを温ねて新しきを知る」と読む。"
+ },
+ {
+  "q": "【43】故事成語「五十歩百歩」の意味と出典は？",
+  "a": "程度の差はあっても、本質的には同じであること。『孟子』",
+  "n": "五十歩逃げた者が百歩逃げた者を笑った話から。"
+ },
+ {
+  "q": "【44】故事成語「矛盾」の意味と出典は？",
+  "a": "話や行動のつじつまが合わないこと。『韓非子』",
+  "n": "矛と盾を売る商人の話から。"
+ },
+ {
+  "q": "【45】故事成語「推敲」の意味と由来は？",
+  "a": "詩や文章を何度も練り直すこと",
+  "n": "詩人が「推す」と「敲く」のどちらの語にするか迷った話から。"
+ },
+ {
+  "q": "【46】故事成語「蛍雪の功」の意味は？",
+  "a": "苦労して学問に励み、成果を上げること",
+  "n": "蛍の光や雪明かりで勉強した中国の話から。"
+ },
+ {
+  "q": "【47】故事成語「四面楚歌」の意味は？",
+  "a": "周りが敵ばかりで、孤立して助けがないこと",
+  "n": "楚の軍が四方を囲まれ、故郷の歌が聞こえてきた話から。"
+ },
+ {
+  "q": "【48】漢文の「之」の読み分けは？",
+  "a": "修飾のときは「の」、目的語のときは「これ・それ」",
+  "n": "文の中での位置と意味で見分ける。"
+ },
+ {
+  "q": "【49】漢文の「曰」「者」の読みと意味は？",
+  "a": "曰＝曰はく（〜が言う）／者＝もの（〜する人・もの）",
+  "n": "「曰はく」の前にある人物が話し手になる。"
+ },
+ {
+  "q": "【50】「学而時習之」の書き下し文と意味は？",
+  "a": "学びて時に之を習ふ（学んだことを、折にふれて復習する）",
+  "n": "『論語』の言葉。「而」はここでは「て」と読む。"
+ }
+];
+var total = CARDS.length;
+var knownCount = 0;
+var deck = [];
+var pos = 0;
+var flipped = false;
+var round = 1;
+function el(id){ return document.getElementById(id); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function updateProgress(){
+  el('progressText').textContent = '覚えた ' + knownCount + ' / ' + total + ' 枚';
+  el('progressFill').style.width = (total ? (knownCount/total*100) : 0) + '%';
+}
+function updateRoundInfo(){
+  el('roundInfo').textContent = '第' + round + '周目｜この周はあと ' + (deck.length - pos) + ' 枚';
+}
+function showCard(){
+  flipped = false;
+  el('fcard').classList.remove('flipped');
+  var c = CARDS[deck[pos]];
+  el('frontText').textContent = c.q;
+  el('backText').textContent = c.a;
+  el('backNote').textContent = c.n || '';
+  el('judgeBtns').style.visibility = 'hidden';
+  updateRoundInfo();
+}
+function startRound(){ shuffle(deck); pos = 0; showCard(); }
+function init(){
+  knownCount = 0; round = 1;
+  deck = CARDS.map(function(_, i){ return i; });
+  el('doneArea').style.display = 'none';
+  el('playArea').style.display = 'block';
+  updateProgress();
+  startRound();
+}
+function finish(){
+  coinAward(10,'暗記カード1周','flash:flash_chu3_nyushi_japanese_koten',1);
+  el('playArea').style.display = 'none';
+  el('doneArea').style.display = 'block';
+  el('doneText').textContent = '全' + total + '枚のカードを全部おぼえました。おつかれさま！';
+}
+function judge(known){
+  if(!flipped) return;
+  if(known){ knownCount++; deck.splice(pos, 1); coinAward(1,'暗記カード','flashcard-each',20); }
+  else { pos++; }
+  updateProgress();
+  if(pos >= deck.length){
+    if(deck.length === 0){ finish(); return; }
+    round++; startRound(); return;
+  }
+  showCard();
+}
+el('fcard').addEventListener('click', function(){
+  if(flipped) return;
+  flipped = true;
+  this.classList.add('flipped');
+  el('judgeBtns').style.visibility = 'visible';
+});
+el('btnKnown').addEventListener('click', function(){ judge(true); });
+el('btnStill').addEventListener('click', function(){ judge(false); });
+el('btnRestart').addEventListener('click', init);
+init();
+function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
+/* ==== ご褒美コイン ==== */
+var COIN_CHILD='iori';
+var COIN_KEY='stepup-coins-'+COIN_CHILD;
+var CLAIM_KEY='stepup-coinclaims-'+COIN_CHILD;
+function coinLoad(){try{var v=JSON.parse(localStorage.getItem(COIN_KEY));if(v&&typeof v.total==='number'&&Array.isArray(v.history))return v;}catch(e){}return{total:0,history:[]};}
+function coinClaimsLoad(){try{var v=JSON.parse(localStorage.getItem(CLAIM_KEY));if(v&&typeof v==='object'&&v!==null)return v;}catch(e){}return{};}
+function coinAward(amount,sourceLabel,claimId,dailyCap){
+  if(!amount||amount<=0)return 0;
+  if(dailyCap==null)dailyCap=1;
+  if(claimId){
+    var claims=coinClaimsLoad();
+    var ck=todayStr()+':'+claimId;
+    var n=claims[ck]||0;
+    if(n>=dailyCap)return 0;
+    claims[ck]=n+1;
+    try{localStorage.setItem(CLAIM_KEY,JSON.stringify(claims));}catch(e){}
+  }
+  var data=coinLoad();
+  data.total+=amount;
+  data.history.push({date:todayStr(),source:sourceLabel,amount:amount});
+  if(data.history.length>200)data.history=data.history.slice(data.history.length-200);
+  try{localStorage.setItem(COIN_KEY,JSON.stringify(data));}catch(e){}
+  coinToast(amount);
+  return amount;
+}
+function coinToast(amount){
+  var t=document.createElement('div');
+  t.textContent='🪙 +'+amount+'コイン！';
+  t.setAttribute('style','position:fixed;right:16px;bottom:16px;z-index:9999;background:#1a1a5e;color:#fff;font-weight:700;font-size:1.1rem;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .3s;pointer-events:none');
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='1';},10);
+  setTimeout(function(){t.style.opacity='0';},1700);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},2200);
+}
+</script>
+</body>
+</html>

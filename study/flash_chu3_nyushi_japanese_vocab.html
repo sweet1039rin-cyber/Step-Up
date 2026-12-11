@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中3国語 暗記カード｜入試対策（語彙）｜Step Up 入試対策</title>
+<style>
+:root{--ink:#1c2733;--accent:#ff6b9d;--navy:#1a1a5e;--line:#d9e2ec;--soft:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);
+ font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+ font-size:18px;line-height:1.85;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 56px}
+h1{font-size:1.55rem;line-height:1.45;border-bottom:4px solid var(--accent);padding-bottom:.35em;margin:.4em 0 .8em}
+p{margin:.6em 0}
+.backlink{display:inline-block;margin-top:28px;background:var(--accent);color:#fff;font-weight:700;
+ text-decoration:none;padding:14px 22px;border-radius:999px;font-size:1.05rem}
+.toplink{font-size:.95rem;margin-bottom:4px}
+.toplink a{color:var(--navy)}
+footer{margin-top:10px}
+@media (max-width:600px){body{font-size:17px}.wrap{padding:14px 12px 48px}h1{font-size:1.35rem}}
+.progress-text{font-weight:700;margin:16px 0 6px;font-size:1.1rem}
+.progress-bar{height:16px;background:var(--soft);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);width:0;transition:width .3s}
+.card-scene{perspective:1200px;margin:20px 0 6px}
+.fcard{position:relative;width:100%;height:400px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s;-webkit-tap-highlight-color:transparent}
+.fcard.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ border:3px solid var(--navy);border-radius:18px;padding:24px 18px;overflow:hidden;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff}
+.face.back{transform:rotateY(180deg);background:var(--soft);border-color:var(--accent)}
+.face-label{font-size:.85rem;font-weight:700;color:var(--accent);letter-spacing:.2em;margin-bottom:12px}
+.face-label.ans{color:var(--navy)}
+.face-text{font-size:1.3rem;font-weight:700;line-height:1.65}
+.face-note{margin-top:14px;font-size:.98rem;color:#54677a;line-height:1.65}
+.tap-hint{margin-top:16px;font-size:.9rem;color:#8a97a5}
+.judge{display:flex;gap:12px;margin-top:16px}
+.jbtn{flex:1;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
+ border:3px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:64px}
+.jbtn.known{background:var(--accent);border-color:var(--accent);color:#fff}
+.jbtn:active{transform:scale(.98)}
+.round-info{text-align:center;color:#54677a;font-size:.95rem;margin-top:12px}
+.done-box{border:3px solid var(--accent);border-radius:18px;padding:32px 20px;text-align:center;background:#fff5f8;margin-top:22px}
+.done-title{font-size:1.5rem;font-weight:700;color:#c2255c;margin:.2em 0}
+.restart{max-width:340px;margin:16px auto 0;display:block;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="toplink"><a href="iori.html">← 中3トップへ戻る</a></p>
+<h1>中3国語 暗記カード｜入試対策（語彙）</h1>
+<p>あいち情報専門学校の入試（1月13日）に向けた、国語の語彙の暗記カード全50枚です。1〜8番がことわざ、9〜16番が慣用句、17〜24番が四字熟語、25〜32番が対義語・類義語、33〜42番が同音異義語・同訓異字、43〜50番が抽象語・評論用語です。まとめシートと並べて使うと、目で見て覚えやすくなります。カードをタップすると答えが見えます。答えを見たら「覚えた」「まだ」で教えてください。「まだ」のカードだけが次の周に出てきます。</p>
+<div class="progress-text" id="progressText"></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div id="playArea">
+<div class="card-scene"><div class="fcard" id="fcard">
+<div class="face front"><div class="face-label">も　ん　だ　い</div><div class="face-text" id="frontText"></div><div class="tap-hint">タップで答えを見る</div></div>
+<div class="face back"><div class="face-label ans">こ　た　え</div><div class="face-text" id="backText"></div><img id="backImg" alt="" style="display:none;max-width:62%;max-height:38%;margin:8px auto 0;border-radius:8px"><div class="face-note" id="backNote"></div></div>
+</div></div>
+<div class="judge" id="judgeBtns" style="visibility:hidden">
+<button class="jbtn still" id="btnStill" type="button">まだ</button>
+<button class="jbtn known" id="btnKnown" type="button">覚えた</button>
+</div>
+<p class="round-info" id="roundInfo"></p>
+</div>
+<div id="doneArea" style="display:none">
+<div class="done-box"><p class="done-title">🎉 全部おぼえた！</p><p id="doneText"></p>
+<button class="jbtn known restart" id="btnRestart" type="button">最初からもう一度</button></div>
+</div>
+<footer><a class="backlink" href="iori.html">← 中3トップへ戻る</a> <a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>
+</div>
+<script>
+var CARDS = [
+ {
+  "q": "【1】ことわざ「石の上にも三年」の意味は？",
+  "a": "冷たい石の上でも三年座り続ければ温まるように、辛抱強く続けていれば、やがて成果が出るということ",
+  "n": "",
+  "img": "illustrations/vocab_ishi_no_ue.jpg"
+ },
+ {
+  "q": "【2】ことわざ「急がば回れ」の意味は？",
+  "a": "急ぐときほど、危険な近道より、安全で確実な道を行くほうが、結局は早いということ",
+  "n": ""
+ },
+ {
+  "q": "【3】ことわざ「七転び八起き」の意味は？",
+  "a": "何度失敗しても、くじけずに立ち上がること",
+  "n": ""
+ },
+ {
+  "q": "【4】ことわざ「二兎を追う者は一兎をも得ず」の意味は？",
+  "a": "二つのことを一度に狙うと、どちらも得られないことがあるということ",
+  "n": "",
+  "img": "illustrations/vocab_nito.jpg"
+ },
+ {
+  "q": "【5】ことわざ「情けは人のためならず」の意味は？",
+  "a": "人に親切にしておくと、その親切が巡り巡って、自分のためになるということ（「人のためにならない」という意味ではない）",
+  "n": ""
+ },
+ {
+  "q": "【6】ことわざ「転ばぬ先の杖」の意味は？",
+  "a": "失敗しないように、あらかじめ備えておくことが大切だということ",
+  "n": "",
+  "img": "illustrations/vocab_korobanu_tsue.jpg"
+ },
+ {
+  "q": "【7】ことわざ「塵も積もれば山となる」の意味は？",
+  "a": "わずかなものでも、積み重なれば大きなものになるということ",
+  "n": "",
+  "img": "illustrations/vocab_chiri_tsumoreba.jpg"
+ },
+ {
+  "q": "【8】ことわざ「猿も木から落ちる」の意味は？",
+  "a": "木登りの上手な猿でも落ちることがあるように、その道の名人でも失敗することがあるということ",
+  "n": "",
+  "img": "illustrations/vocab_saru_ki.jpg"
+ },
+ {
+  "q": "【9】慣用句「手を焼く」の意味は？",
+  "a": "扱いに困って、どうしたらよいか分からなくなる",
+  "n": ""
+ },
+ {
+  "q": "【10】慣用句「口が堅い」の意味は？",
+  "a": "秘密などを、軽々しく人に話さない",
+  "n": ""
+ },
+ {
+  "q": "【11】慣用句「目がない」の意味は？",
+  "a": "大好きで、夢中になる（例：甘いものに目がない）。「見る目がない」とは別の使い方",
+  "n": ""
+ },
+ {
+  "q": "【12】慣用句「水に流す」の意味は？",
+  "a": "過去のいざこざや恨みを、なかったことにする",
+  "n": "",
+  "img": "illustrations/vocab_mizu_nagasu.jpg"
+ },
+ {
+  "q": "【13】慣用句「肩の荷が下りる」の意味は？",
+  "a": "責任や心配事から解放されて、ほっとする",
+  "n": "",
+  "img": "illustrations/vocab_kata_no_ni.jpg"
+ },
+ {
+  "q": "【14】慣用句「さじを投げる」の意味は？",
+  "a": "見込みがないと判断して、あきらめる",
+  "n": "",
+  "img": "illustrations/vocab_saji_nageru.jpg"
+ },
+ {
+  "q": "【15】慣用句「役不足」の意味は？",
+  "a": "役目がその人の力に比べて軽すぎること（「本人の力が足りない」という意味ではないので注意）",
+  "n": ""
+ },
+ {
+  "q": "【16】慣用句「耳が痛い」の意味は？",
+  "a": "自分の弱点などを指摘されて、聞くのがつらい",
+  "n": ""
+ },
+ {
+  "q": "【17】四字熟語「一期一会」の読みと意味は？",
+  "a": "いちごいちえ。一生に一度だけの出会い。その機会を大切にすること",
+  "n": "",
+  "img": "illustrations/vocab_ichigo_ichie.jpg"
+ },
+ {
+  "q": "【18】四字熟語「試行錯誤」の読みと意味は？",
+  "a": "しこうさくご。試しては失敗し、直しながら、少しずつ正しいやり方に近づいていくこと",
+  "n": ""
+ },
+ {
+  "q": "【19】四字熟語「有言実行」の読みと意味は？",
+  "a": "ゆうげんじっこう。言ったことを、実際に実行すること",
+  "n": ""
+ },
+ {
+  "q": "【20】四字熟語「千載一遇」の読みと意味は？",
+  "a": "せんざいいちぐう。千年に一度しかないような、めったにないよい機会",
+  "n": ""
+ },
+ {
+  "q": "【21】四字熟語「一目瞭然」の読みと意味は？",
+  "a": "いちもくりょうぜん。一度見ただけで、はっきり分かること",
+  "n": ""
+ },
+ {
+  "q": "【22】四字熟語「大器晩成」の読みと意味は？",
+  "a": "たいきばんせい。大きな才能を持つ人は、大成するまでに時間がかかるということ",
+  "n": "",
+  "img": "illustrations/vocab_taiki_bansei.jpg"
+ },
+ {
+  "q": "【23】四字熟語「傍若無人」の読みと意味は？",
+  "a": "ぼうじゃくぶじん。周りに人がいないかのように、勝手に振る舞うこと",
+  "n": ""
+ },
+ {
+  "q": "【24】四字熟語「朝令暮改」の読みと意味は？",
+  "a": "ちょうれいぼかい。命令や決まりが、すぐに変わって定まらないこと",
+  "n": ""
+ },
+ {
+  "q": "【25】「必然」の対義語と、その意味の違いは？",
+  "a": "偶然。必然＝そうなることが決まっていること／偶然＝思いがけず、たまたまそうなること",
+  "n": ""
+ },
+ {
+  "q": "【26】「積極的」の対義語と、その意味の違いは？",
+  "a": "消極的。積極的＝自分から進んで働きかけるさま／消極的＝進んでしようとしないさま",
+  "n": ""
+ },
+ {
+  "q": "【27】「普遍」の対義語と、その意味の違いは？",
+  "a": "特殊。普遍＝すべてのものに共通すること／特殊＝特別で、他と違うこと",
+  "n": ""
+ },
+ {
+  "q": "【28】「原因」の対義語と、その意味の違いは？",
+  "a": "結果。原因＝ある事柄を引き起こすもと／結果＝そのために生じた事柄",
+  "n": ""
+ },
+ {
+  "q": "【29】類義語「思う」と「考える」の使い分けは？",
+  "a": "思う＝心に浮かぶ・感じる／考える＝筋道を立てて判断する",
+  "n": ""
+ },
+ {
+  "q": "【30】類義語「見る」と「眺める」の使い分けは？",
+  "a": "見る＝一般に目でとらえる／眺める＝遠くのものや全体を、ゆったりと見る",
+  "n": ""
+ },
+ {
+  "q": "【31】類義語「大切」と「重要」の使い分けは？",
+  "a": "大切＝心の上で大事に思う／重要＝価値や影響が大きく、欠かせない",
+  "n": ""
+ },
+ {
+  "q": "【32】類義語「嬉しい」と「楽しい」の使い分けは？",
+  "a": "嬉しい＝良い出来事があって喜ぶ気持ち／楽しい＝している最中に感じる快さ",
+  "n": ""
+ },
+ {
+  "q": "【33】同音異義語「いし」の漢字と使い分けは？（意思／意志）",
+  "a": "意思＝考え・思い（例：意思表示）／意志＝やり遂げようとする強い心（例：意志が強い）",
+  "n": ""
+ },
+ {
+  "q": "【34】同音異義語「たいしょう」の漢字と使い分けは？（対象／対照／対称）",
+  "a": "対象＝相手・目標となるもの／対照＝比べ合わせること／対称＝左右などが釣り合っていること",
+  "n": ""
+ },
+ {
+  "q": "【35】同音異義語「ほしょう」の漢字と使い分けは？（保障／保証／補償）",
+  "a": "保障＝守ること（例：安全を保障する）／保証＝間違いないと請け合うこと（例：品質を保証する）／補償＝損害を金銭などで埋め合わせること",
+  "n": ""
+ },
+ {
+  "q": "【36】同音異義語「かてい」の漢字と使い分けは？（過程／課程）",
+  "a": "過程＝物事が進んでいく道筋／課程＝学校などで決められた学習の順序や内容",
+  "n": ""
+ },
+ {
+  "q": "【37】同音異義語「きかい」の漢字と使い分けは？（機会／機械）",
+  "a": "機会＝何かをするのに都合のよい時／機械＝動力で動く装置",
+  "n": ""
+ },
+ {
+  "q": "【38】同訓異字「あつい」の漢字と使い分けは？（暑い／熱い）",
+  "a": "暑い＝気温が高い（例：今日は暑い）／熱い＝物の温度が高い・情熱がある（例：熱いお茶、熱い思い）",
+  "n": ""
+ },
+ {
+  "q": "【39】同訓異字「はやい」の漢字と使い分けは？（早い／速い）",
+  "a": "早い＝時刻や時期が前である（例：朝早く起きる）／速い＝動きの速度が大きい（例：足が速い）",
+  "n": ""
+ },
+ {
+  "q": "【40】同訓異字「はかる」の漢字と使い分けは？（測る／計る／量る）",
+  "a": "測る＝長さ・広さなどを調べる／計る＝時間・数を調べる／量る＝重さ・量を調べる",
+  "n": ""
+ },
+ {
+  "q": "【41】同訓異字「あう」の漢字と使い分けは？（会う／合う／遭う）",
+  "a": "会う＝人と顔を合わせる／合う＝ぴったり合う・一致する／遭う＝災難などにぶつかる",
+  "n": ""
+ },
+ {
+  "q": "【42】同訓異字「かえる」の漢字と使い分けは？（変える／代える／換える）",
+  "a": "変える＝状態や内容を変える／代える＝別のもので代わりにする／換える＝物と物を取り替える",
+  "n": ""
+ },
+ {
+  "q": "【43】評論用語「概念」（がいねん）の意味は？",
+  "a": "物事のおおよその意味や内容をまとめた考え",
+  "n": "「自由という概念」のように、言葉で表される考えのまとまりを指す"
+ },
+ {
+  "q": "【44】評論用語「具体と抽象」（ぐたい／ちゅうしょう）の意味は？",
+  "a": "具体＝目に見える形や例で示せること／抽象＝共通する性質を取り出して、一般的に表すこと",
+  "n": "具体例を挙げると、抽象的な説明が分かりやすくなる"
+ },
+ {
+  "q": "【45】評論用語「客観」（きゃっかん）の意味は？",
+  "a": "自分の気持ちを離れて、事実のままに見ること",
+  "n": "客観的なデータ＝誰が見ても同じ事実を示すデータ"
+ },
+ {
+  "q": "【46】評論用語「主観」（しゅかん）の意味は？",
+  "a": "その人自身の見方や感じ方",
+  "n": "主観的な感想＝自分が感じたこと。客観の対義語"
+ },
+ {
+  "q": "【47】評論用語「本質」（ほんしつ）の意味は？",
+  "a": "物事の、最も大切な中心の性質",
+  "n": "本質を見抜く＝表面的なことではなく、中心をつかむ"
+ },
+ {
+  "q": "【48】評論用語「現象」（げんしょう）の意味は？",
+  "a": "目に見える形で現れた事柄",
+  "n": "自然現象＝雨や地震など、自然に起こる事柄"
+ },
+ {
+  "q": "【49】評論用語「要因」（よういん）の意味は？",
+  "a": "物事が起こる主な原因となる要素",
+  "n": "成功の要因＝成功をもたらした主な理由"
+ },
+ {
+  "q": "【50】評論用語「妥協」（だきょう）の意味は？",
+  "a": "互いに譲り合って、折り合いをつけること",
+  "n": "妥協案＝双方が受け入れられる中間の案"
+ }
+];
+var total = CARDS.length;
+var knownCount = 0;
+var deck = [];
+var pos = 0;
+var flipped = false;
+var round = 1;
+function el(id){ return document.getElementById(id); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function updateProgress(){
+  el('progressText').textContent = '覚えた ' + knownCount + ' / ' + total + ' 枚';
+  el('progressFill').style.width = (total ? (knownCount/total*100) : 0) + '%';
+}
+function updateRoundInfo(){
+  el('roundInfo').textContent = '第' + round + '周目｜この周はあと ' + (deck.length - pos) + ' 枚';
+}
+function showCard(){
+  flipped = false;
+  el('fcard').classList.remove('flipped');
+  var c = CARDS[deck[pos]];
+  el('frontText').textContent = c.q;
+  el('backText').textContent = c.a;
+  el('backNote').textContent = c.n || '';
+  var bi = el('backImg'); if(c.img){ bi.src = c.img; bi.style.display = 'block'; } else { bi.removeAttribute('src'); bi.style.display = 'none'; }
+  el('judgeBtns').style.visibility = 'hidden';
+  updateRoundInfo();
+}
+function startRound(){ shuffle(deck); pos = 0; showCard(); }
+function init(){
+  knownCount = 0; round = 1;
+  deck = CARDS.map(function(_, i){ return i; });
+  el('doneArea').style.display = 'none';
+  el('playArea').style.display = 'block';
+  updateProgress();
+  startRound();
+}
+function finish(){
+  coinAward(10,'暗記カード1周','flash:flash_chu3_nyushi_japanese_vocab',1);
+  el('playArea').style.display = 'none';
+  el('doneArea').style.display = 'block';
+  el('doneText').textContent = '全' + total + '枚のカードを全部おぼえました。おつかれさま！';
+}
+function judge(known){
+  if(!flipped) return;
+  if(known){ knownCount++; deck.splice(pos, 1); coinAward(1,'暗記カード','flashcard-each',20); }
+  else { pos++; }
+  updateProgress();
+  if(pos >= deck.length){
+    if(deck.length === 0){ finish(); return; }
+    round++; startRound(); return;
+  }
+  showCard();
+}
+el('fcard').addEventListener('click', function(){
+  if(flipped) return;
+  flipped = true;
+  this.classList.add('flipped');
+  el('judgeBtns').style.visibility = 'visible';
+});
+el('btnKnown').addEventListener('click', function(){ judge(true); });
+el('btnStill').addEventListener('click', function(){ judge(false); });
+el('btnRestart').addEventListener('click', init);
+init();
+function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
+/* ==== ご褒美コイン ==== */
+var COIN_CHILD='iori';
+var COIN_KEY='stepup-coins-'+COIN_CHILD;
+var CLAIM_KEY='stepup-coinclaims-'+COIN_CHILD;
+function coinLoad(){try{var v=JSON.parse(localStorage.getItem(COIN_KEY));if(v&&typeof v.total==='number'&&Array.isArray(v.history))return v;}catch(e){}return{total:0,history:[]};}
+function coinClaimsLoad(){try{var v=JSON.parse(localStorage.getItem(CLAIM_KEY));if(v&&typeof v==='object'&&v!==null)return v;}catch(e){}return{};}
+function coinAward(amount,sourceLabel,claimId,dailyCap){
+  if(!amount||amount<=0)return 0;
+  if(dailyCap==null)dailyCap=1;
+  if(claimId){
+    var claims=coinClaimsLoad();
+    var ck=todayStr()+':'+claimId;
+    var n=claims[ck]||0;
+    if(n>=dailyCap)return 0;
+    claims[ck]=n+1;
+    try{localStorage.setItem(CLAIM_KEY,JSON.stringify(claims));}catch(e){}
+  }
+  var data=coinLoad();
+  data.total+=amount;
+  data.history.push({date:todayStr(),source:sourceLabel,amount:amount});
+  if(data.history.length>200)data.history=data.history.slice(data.history.length-200);
+  try{localStorage.setItem(COIN_KEY,JSON.stringify(data));}catch(e){}
+  coinToast(amount);
+  return amount;
+}
+function coinToast(amount){
+  var t=document.createElement('div');
+  t.textContent='🪙 +'+amount+'コイン！';
+  t.setAttribute('style','position:fixed;right:16px;bottom:16px;z-index:9999;background:#1a1a5e;color:#fff;font-weight:700;font-size:1.1rem;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .3s;pointer-events:none');
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='1';},10);
+  setTimeout(function(){t.style.opacity='0';},1700);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},2200);
+}
+</script>
+</body>
+</html>
