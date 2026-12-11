@@ -3334,6 +3334,76 @@ function seedWinter2026Sakuya(){
  }catch(e){console.error('冬休み課題の自動登録に失敗しました',e)}
 }
 seedWinter2026Sakuya();
+
+// ============================================================
+// 入試対策 日割りミッションの自動登録（壱凰のみ）
+// あいち情報専門学校の入試（2027-01-13・国語と数学＋面接）に向け、
+// 入試対策セット（数学ドリル単元1〜12／国語 漢字カード50枚／
+// 文法一問一答30問／読解 大問一・大問二）と模試問題（11月・12月）を
+// 2026-12-12から2027-01-12まで1日1件に割ったミッション31件を登録する
+// （1/1は休みのため登録しない）。既存の入試対策ステップ課題・
+// 模試問題の課題は消さず、その内訳として追加する。
+// 実行済みかどうかは localStorage のフラグキーで管理し、
+// 同じタイトルの課題が既にある場合は、その項目は入れない。
+// ============================================================
+const NYUSHI_MISSIONS_2026_SEED_FLAG_KEY='stepup-seeded-nyushi-missions-2026';
+const NYUSHI_MISSIONS_2026_SEED_ITEMS=[
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元1「数の計算」＋国語 漢字カード1〜10',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-12'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元2「文字式の計算」＋国語 漢字カード11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-13'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元3「展開と因数分解」＋国語 漢字カード21〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-14'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元4「平方根」＋国語 漢字カード31〜40',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-15'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元5「方程式」(1)〜(4)＋国語 漢字カード41〜50',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-16'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元5「方程式」(5)(6)・単元6「関数」(1)(2)＋国語 文法一問一答1〜6',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-17'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元6「関数」(3)〜(5)・単元7「図形」(1)＋国語 文法一問一答7〜12',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-18'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元7「図形」(2)〜(4)＋国語 文法一問一答13〜18',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-19'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元8「確率・資料」(1)〜(3)＋国語 文法一問一答19〜24',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-20'},
+ {subject:'数学・国語',title:'入試ミッション：数学 基礎・標準で間違えた問題の解き直し＋計算チェック＋国語 文法一問一答25〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-21'},
+ {subject:'数学・国語',title:'入試ミッション：数学 解き直しの続き（2回目）＋国語 漢字カードで間違えた分',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-22'},
+ {subject:'数学・国語',title:'入試ミッション：数学・国語 基礎の総点検（印のついた問題だけ）＋数学 公式シートの確認',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-23'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元9「関数の応用」＋国語 読解 大問一（説明文）問1〜3',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-24'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元10「図形の応用」＋国語 読解 大問一 問4〜6と答え合わせ',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-25'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元11「文章題・規則性」(1)〜(4)＋国語 読解 大問二（小説）問1〜3',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-26'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元11「文章題・規則性」(5)・単元12「確率の応用」(1)(2)＋国語 読解 大問二 問4〜5と答え合わせ',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-27'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（11月）大問1〜3を時間を計って＋国語 漢字カード2周目1〜10',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-28'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（11月）大問4〜6を時間を計って＋答え合わせ＋国語 漢字カード2周目11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-29'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（11月）間違えた問題の解き直し＋国語 漢字カード2周目21〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-30'},
+ {subject:'国語',title:'入試ミッション：軽く 国語 漢字カード2周目31〜40だけ',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-31'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（12月）大問1〜2を時間を計って＋国語 漢字カード2周目41〜50',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-02'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（12月）大問3〜5を時間を計って＋答え合わせ＋国語 文法一問一答2周目1〜10',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-03'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（12月）間違えた問題の解き直し＋国語 文法一問一答2周目11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-04'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル全範囲から間違えた問題の解き直し＋計算チェック＋国語 文法一問一答2周目21〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-05'},
+ {subject:'数学・国語',title:'入試ミッション：弱い単元の集中復習（印の多いところ）＋国語 読解で間違えた問題の解き直し',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-06'},
+ {subject:'数学・国語',title:'入試ミッション：数学 間違えた問題の総復習①＋国語 漢字・文法の最終確認',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-07'},
+ {subject:'数学・国語',title:'入試ミッション：数学 間違えた問題の総復習②＋公式シートの見直し＋国語 読解の解き直し',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-08'},
+ {subject:'その他',title:'入試ミッション：面接練習①（面接対策ページを見て、志望動機・自己PRを声に出す）＋数学 計算チェック',material:'入試の準備',progressType:'check',deadline:'2027-01-09'},
+ {subject:'数学・国語',title:'入試ミッション：通し演習（時間を計って数学＋国語）',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-10'},
+ {subject:'その他',title:'入試ミッション：面接練習②（面接対策ページを見て、志望動機・自己PRを声に出す）＋間違えた問題の最終確認',material:'入試の準備',progressType:'check',deadline:'2027-01-11'},
+ {subject:'その他',title:'入試ミッション：前日 軽く見直し＋持ち物の準備',material:'入試の準備',progressType:'check',deadline:'2027-01-12'}
+];
+function seedNyushiMissions2026(){
+ try{
+  if(localStorage.getItem(NYUSHI_MISSIONS_2026_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='iori';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  NYUSHI_MISSIONS_2026_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`${childId}-custom-nyushimissions2026-${index+1}`,subject:def.subject,title:def.title,scope:'',
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:'',progressType:def.progressType,source:'nyushi-missions2026-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(NYUSHI_MISSIONS_2026_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('入試対策 日割りミッションの自動登録に失敗しました',e)}
+}
+seedNyushiMissions2026();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
 function populateAssignmentMaterialList(){
