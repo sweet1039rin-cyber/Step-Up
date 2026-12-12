@@ -3428,7 +3428,8 @@ seedWinter2026Sakuya();
 // 入試対策 日割りミッションの自動登録（壱凰のみ）
 // あいち情報専門学校の入試（2027-01-13・国語と数学＋面接）に向け、
 // 入試対策セット（数学ドリル単元1〜12／国語 漢字カード50枚／
-// 文法一問一答30問／読解 大問一・大問二）と模試問題（11月・12月）を
+// 文法一問一答30問／古典・漢文カード50枚／語彙カード50枚／
+// 読解 大問一・大問二）と模試問題（11月・12月）を
 // 2026-12-12から2027-01-12まで1日1件に割ったミッション31件を登録する
 // （1/1は休みのため登録しない）。既存の入試対策ステップ課題・
 // 模試問題の課題は消さず、その内訳として追加する。
@@ -3447,22 +3448,22 @@ const NYUSHI_MISSIONS_2026_SEED_ITEMS=[
  {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元7「図形」(2)〜(4)＋国語 文法一問一答13〜18',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-19'},
  {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元8「確率・資料」(1)〜(3)＋国語 文法一問一答19〜24',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-20'},
  {subject:'数学・国語',title:'入試ミッション：数学 基礎・標準で間違えた問題の解き直し＋計算チェック＋国語 文法一問一答25〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-21'},
- {subject:'数学・国語',title:'入試ミッション：数学 解き直しの続き（2回目）＋国語 漢字カードで間違えた分',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-22'},
- {subject:'数学・国語',title:'入試ミッション：数学・国語 基礎の総点検（印のついた問題だけ）＋数学 公式シートの確認',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-23'},
+ {subject:'数学・国語',title:'入試ミッション：数学 解き直しの続き（2回目）＋国語 古典カード1〜10（古典まとめシート古文編を見てから）',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-22'},
+ {subject:'数学・国語',title:'入試ミッション：数学・国語 基礎の総点検（漢字・文法で間違えた分と印のついた問題）＋数学 公式シートの確認',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-23'},
  {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元9「関数の応用」＋国語 読解 大問一（説明文）問1〜3',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-24'},
  {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元10「図形の応用」＋国語 読解 大問一 問4〜6と答え合わせ',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-25'},
  {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元11「文章題・規則性」(1)〜(4)＋国語 読解 大問二（小説）問1〜3',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-26'},
  {subject:'数学・国語',title:'入試ミッション：数学ドリル 単元11「文章題・規則性」(5)・単元12「確率の応用」(1)(2)＋国語 読解 大問二 問4〜5と答え合わせ',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-27'},
- {subject:'数学・国語',title:'入試ミッション：模試問題（11月）大問1〜3を時間を計って＋国語 漢字カード2周目1〜10',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-28'},
- {subject:'数学・国語',title:'入試ミッション：模試問題（11月）大問4〜6を時間を計って＋答え合わせ＋国語 漢字カード2周目11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-29'},
- {subject:'数学・国語',title:'入試ミッション：模試問題（11月）間違えた問題の解き直し＋国語 漢字カード2周目21〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-30'},
- {subject:'国語',title:'入試ミッション：軽く 国語 漢字カード2周目31〜40だけ',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-31'},
- {subject:'数学・国語',title:'入試ミッション：模試問題（12月）大問1〜2を時間を計って＋国語 漢字カード2周目41〜50',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-02'},
- {subject:'数学・国語',title:'入試ミッション：模試問題（12月）大問3〜5を時間を計って＋答え合わせ＋国語 文法一問一答2周目1〜10',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-03'},
- {subject:'数学・国語',title:'入試ミッション：模試問題（12月）間違えた問題の解き直し＋国語 文法一問一答2周目11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-04'},
- {subject:'数学・国語',title:'入試ミッション：数学ドリル全範囲から間違えた問題の解き直し＋計算チェック＋国語 文法一問一答2周目21〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-05'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（11月）大問1〜3を時間を計って＋国語 古典カード11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-28'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（11月）大問4〜6を時間を計って＋答え合わせ＋国語 古典カード21〜30（古典まとめシート漢文編を見てから）',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-29'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（11月）間違えた問題の解き直し＋国語 古典カード31〜40',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-30'},
+ {subject:'国語',title:'入試ミッション：軽く 国語 語彙カード1〜10だけ（語彙まとめシートを見ながら）',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2026-12-31'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（12月）大問1〜2を時間を計って＋国語 古典カード41〜50',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-02'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（12月）大問3〜5を時間を計って＋答え合わせ＋国語 語彙カード11〜20',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-03'},
+ {subject:'数学・国語',title:'入試ミッション：模試問題（12月）間違えた問題の解き直し＋国語 語彙カード21〜30',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-04'},
+ {subject:'数学・国語',title:'入試ミッション：数学ドリル全範囲から間違えた問題の解き直し＋計算チェック＋国語 語彙カード31〜40',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-05'},
  {subject:'数学・国語',title:'入試ミッション：弱い単元の集中復習（印の多いところ）＋国語 読解で間違えた問題の解き直し',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-06'},
- {subject:'数学・国語',title:'入試ミッション：数学 間違えた問題の総復習①＋国語 漢字・文法の最終確認',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-07'},
+ {subject:'数学・国語',title:'入試ミッション：数学 間違えた問題の総復習①＋国語 語彙カード41〜50＋漢字・文法で間違えた分の最終確認',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-07'},
  {subject:'数学・国語',title:'入試ミッション：数学 間違えた問題の総復習②＋公式シートの見直し＋国語 読解の解き直し',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-08'},
  {subject:'その他',title:'入試ミッション：面接練習①（面接対策ページを見て、志望動機・自己PRを声に出す）＋数学 計算チェック',material:'入試の準備',progressType:'check',deadline:'2027-01-09'},
  {subject:'数学・国語',title:'入試ミッション：通し演習（時間を計って数学＋国語）',material:'アプリ教材（入試対策）',progressType:'check',deadline:'2027-01-10'},
@@ -3492,6 +3493,47 @@ function seedNyushiMissions2026(){
   localStorage.setItem(NYUSHI_MISSIONS_2026_SEED_FLAG_KEY,'true');
  }catch(e){console.error('入試対策 日割りミッションの自動登録に失敗しました',e)}
 }
+// ------------------------------------------------------------
+// update63: 国語ミッションへの古典・語彙カード組み込みに伴う書き換え
+// 既に登録済みのミッションのうち、下記の日付で未完了のものだけ、
+// タイトルを新しい計画（漢字・文法の2周目→古典・語彙カード1周、
+// 漢字・文法は間違えた分中心＋最終確認）に書き換える。
+// 完了済みと、今日12/12以前の分は触らない。何度実行しても同じ
+// 結果になるよう、毎回の読み込み時に判定する（同期で旧タイトルが
+// 戻ってきても直る）。seed登録より先に実行し、新タイトルで
+// 重複防止が効くようにする。
+// ------------------------------------------------------------
+const NYUSHI_MISSIONS_2026_REVISED_TITLES={
+ '2026-12-22':'入試ミッション：数学 解き直しの続き（2回目）＋国語 古典カード1〜10（古典まとめシート古文編を見てから）',
+ '2026-12-23':'入試ミッション：数学・国語 基礎の総点検（漢字・文法で間違えた分と印のついた問題）＋数学 公式シートの確認',
+ '2026-12-28':'入試ミッション：模試問題（11月）大問1〜3を時間を計って＋国語 古典カード11〜20',
+ '2026-12-29':'入試ミッション：模試問題（11月）大問4〜6を時間を計って＋答え合わせ＋国語 古典カード21〜30（古典まとめシート漢文編を見てから）',
+ '2026-12-30':'入試ミッション：模試問題（11月）間違えた問題の解き直し＋国語 古典カード31〜40',
+ '2026-12-31':'入試ミッション：軽く 国語 語彙カード1〜10だけ（語彙まとめシートを見ながら）',
+ '2027-01-02':'入試ミッション：模試問題（12月）大問1〜2を時間を計って＋国語 古典カード41〜50',
+ '2027-01-03':'入試ミッション：模試問題（12月）大問3〜5を時間を計って＋答え合わせ＋国語 語彙カード11〜20',
+ '2027-01-04':'入試ミッション：模試問題（12月）間違えた問題の解き直し＋国語 語彙カード21〜30',
+ '2027-01-05':'入試ミッション：数学ドリル全範囲から間違えた問題の解き直し＋計算チェック＋国語 語彙カード31〜40',
+ '2027-01-07':'入試ミッション：数学 間違えた問題の総復習①＋国語 語彙カード41〜50＋漢字・文法で間違えた分の最終確認'
+};
+function migrateNyushiMissions2026Titles(){
+ try{
+  const childId='iori';
+  const customs=getCustomAssignments(childId);
+  let changed=false;
+  customs.forEach(entry=>{
+   if(!entry||!entry.title||!entry.title.startsWith('入試ミッション：'))return;
+   const revised=NYUSHI_MISSIONS_2026_REVISED_TITLES[entry.deadline];
+   if(!revised||entry.title===revised)return;
+   if(entry.done===true||entry.status==='completed')return;
+   entry.title=revised;
+   entry.updatedAt=new Date().toISOString();
+   changed=true;
+  });
+  if(changed)saveCustomAssignments(childId,customs);
+ }catch(e){console.error('入試ミッションの書き換えに失敗しました',e)}
+}
+migrateNyushiMissions2026Titles();
 seedNyushiMissions2026();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
