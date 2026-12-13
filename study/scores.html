@@ -85,6 +85,14 @@ input[type=text],input[type=date]{width:100%;font-family:inherit;font-size:1.15r
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<!-- 同期（update70）: メインアプリ index.html と同じ読み込み方。study/ 配下のため ../ になる。
+     firebase-config.js が window.stepUpFirebase を用意し、firebase-sync.js が Firestore を
+     追加して stepUpFirestoreReady を発火、stepup-sync.js が stepup-* キーを双方向同期する。
+     login.js は入れない（ログイン画面UIをこの入力ページに出さないため。認証状態は
+     同一オリジンで共有されるので、メインアプリでログイン済みなら同期はそのまま動く）。 -->
+<script type="module" src="../firebase-config.js"></script>
+<script type="module" src="../firebase-sync.js?v=93"></script>
+<script src="../stepup-sync.js?v=2"></script>
 <script>
 /* ==== テストの点数と内申ミッション ====
    保存キー: stepup-scores-<child>（stepup- プレフィックス＝端末間同期の対象）
@@ -109,6 +117,8 @@ function el(id){return document.getElementById(id);}
 
 /* ---- データの読み書き ---- */
 function storageKey(){return 'stepup-scores-'+CHILD;}
+var lastScoresRaw=null;
+try{lastScoresRaw=CHILD?localStorage.getItem(storageKey()):null;}catch(e){}
 function emptyData(){return{tests:[],naishin:{},awarded:[]};}
 function loadData(){
   try{
@@ -122,7 +132,7 @@ function loadData(){
   }catch(e){}
   return emptyData();
 }
-function saveData(data){try{localStorage.setItem(storageKey(),JSON.stringify(data));}catch(e){}}
+function saveData(data){try{var raw=JSON.stringify(data);localStorage.setItem(storageKey(),raw);lastScoresRaw=raw;}catch(e){}}
 
 /* ---- ご褒美コイン（既存ページと同じ仕組み） ---- */
 var COIN_KEY='stepup-coins-'+CHILD;
@@ -418,6 +428,7 @@ function renderNaishinForm(){
     :'合計 '+total+'点（'+entered+'／9教科）あと'+(SUBJECTS.length-entered)+'教科で+100コインの対象だよ';
 }
 function loadNaishinDraftForTerm(){
+  naishinDraftDirty=false;
   var data=loadData();
   naishinDraft={};
   var g=data.naishin[selectedTerm];
@@ -461,6 +472,7 @@ function onSaveTest(){
 function onSaveNaishin(){
   var res=saveNaishinTerm(selectedTerm,naishinDraft);
   if(!res.ok){el('naishinMsg').textContent=res.error;return;}
+  naishinDraftDirty=false;
   el('naishinMsg').textContent=res.awarded>0
     ?selectedTerm+'の内申を保存したよ！ミッション達成で+'+res.awarded+'コイン🎉'
     :(res.complete?selectedTerm+'の内申を保存したよ！':selectedTerm+'の内申を保存したよ。9教科そろうと+100コインだよ');
@@ -499,6 +511,7 @@ function onAction(e){
     var s=t.getAttribute('data-subject');
     var n=Number(t.getAttribute('data-grade'));
     if(naishinDraft[s]===n)delete naishinDraft[s];else naishinDraft[s]=n;
+    naishinDraftDirty=true;
     renderNaishinForm();
   }else if(action==='save-naishin'){
     onSaveNaishin();
@@ -517,6 +530,35 @@ function onAction(e){
       refreshAll();
     }
   }
+}
+
+/* ---- 同期で届いた他端末のデータを表示へ反映（update70） ----
+   stepup-sync.js は同一タブ内で localStorage を直接書き換えるため storage
+   イベントは発火しない。そこで storage イベント（別タブ用）に加えて3秒ごとに
+   保存値を点検し、変わっていたら再描画する。入力中（フォームにフォーカス中・
+   内申の下書きが未保存）のときはフォームを壊さず、次の点検で反映する。 */
+var naishinDraftDirty=false;
+function isEditingScoresForm(){
+  var ae=document.activeElement;
+  if(!ae)return false;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||''))return true;
+  var grid=el('naishinGrid');
+  return !!(grid&&grid.contains&&grid.contains(ae));
+}
+function refreshFromStorageIfChanged(){
+  if(!CHILD)return false;
+  var raw=null;
+  try{raw=localStorage.getItem(storageKey());}catch(e){return false;}
+  if(raw===lastScoresRaw)return false;
+  if(isEditingScoresForm()||naishinDraftDirty)return false;
+  lastScoresRaw=raw;
+  loadNaishinDraftForTerm();
+  refreshAll();
+  return true;
+}
+if(CHILD){
+  window.addEventListener('storage',function(e){if(e.key===storageKey())refreshFromStorageIfChanged();});
+  setInterval(refreshFromStorageIfChanged,3000);
 }
 
 function renderApp(){
@@ -590,7 +632,8 @@ window.ScoresApp={
   loadData:loadData,saveData:saveData,
   addOrUpdateTest:addOrUpdateTest,deleteTest:deleteTest,
   saveNaishinTerm:saveNaishinTerm,deleteNaishinTerm:deleteNaishinTerm,
-  subjectStats:subjectStats,naishinStats:naishinStats,sortedTests:sortedTests
+  subjectStats:subjectStats,naishinStats:naishinStats,sortedTests:sortedTests,
+  refreshFromStorageIfChanged:refreshFromStorageIfChanged
 };
 </script>
 </body>
