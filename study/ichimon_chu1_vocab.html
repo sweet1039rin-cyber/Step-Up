@@ -41,6 +41,11 @@ footer{margin-top:10px}
 .done-score{font-size:1.3rem;font-weight:700;color:var(--navy)}
 .restart{max-width:340px;margin:16px auto 0;display:block;width:100%}
 .retry{max-width:340px;margin:16px auto 0;display:block;width:100%;background:var(--navy);border-color:var(--navy);color:#fff}
+.rounds-stamp{margin:16px 0 4px;padding:12px 16px;border:3px solid var(--accent);border-radius:14px;background:#fff5f8;font-weight:700;font-size:1.15rem;text-align:center;color:var(--navy)}
+.rounds-dots{letter-spacing:.18em;color:var(--accent);font-size:1.35rem;vertical-align:-.08em}
+.rounds-done{font-size:1.25rem;font-weight:700;color:#c2255c;margin:.5em 0 .2em}
+.rounds-reset-wrap{text-align:right;margin:20px 0 0}
+.rounds-reset{font-size:.85rem;color:#8a97a5;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;padding:6px 2px}
 </style>
 </head>
 <body>
@@ -48,6 +53,7 @@ footer{margin-top:10px}
 <p class="toplink"><a href="sakuya.html">← 中1トップへ戻る</a></p>
 <h1>中1英語 一問一答｜英単語・熟語</h1>
 <p>1問ずつ出ます。まず頭の中で答えてから「答えを見る」を押して、「できた」「できなかった」で教えてください。できなかった問題は、まちがい復習ボックスに残ります。</p>
+<div class="rounds-stamp" id="roundsStamp"></div>
 <div class="progress-text" id="progressText"></div>
 <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
 <div id="playArea">
@@ -60,10 +66,11 @@ footer{margin-top:10px}
 </div>
 </div>
 <div id="doneArea" style="display:none">
-<div class="done-box"><p class="done-title" id="doneTitle">🎉 おつかれさま！</p><p class="done-score" id="doneText"></p>
+<div class="done-box"><p class="done-title" id="doneTitle">🎉 おつかれさま！</p><p class="done-score" id="doneText"></p><p class="rounds-done" id="roundsDone"></p>
 <button class="jbtn known retry" id="btnRetry" type="button" style="display:none">✏️ 間違えた問題だけ、もう一度</button>
 <button class="jbtn known restart" id="btnRestart" type="button">最初からもう一度</button></div>
 </div>
+<p class="rounds-reset-wrap"><button class="rounds-reset" id="roundsReset" type="button">回数をリセット</button></p>
 <footer><a class="backlink" href="sakuya.html">← 中1トップへ戻る</a> <a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>
 </div>
 <script>
@@ -245,6 +252,7 @@ function init(){
 }
 function finish(){
   if(isFullRound){ coinAward(10,'一問一答1周','ichimon:ichimon_chu1_vocab',1); }
+  var rc=isFullRound?countRound():null;
   el('playArea').style.display = 'none';
   el('doneArea').style.display = 'block';
   el('progressText').textContent = 'できた ' + roundOk + ' / ' + deck.length + ' 問';
@@ -258,6 +266,16 @@ function finish(){
     el('doneText').textContent = deck.length + '問中 ' + roundOk + '問できました。できなかった' + missed.length + '問は、まちがい復習ボックスに残しました。';
     el('btnRetry').style.display = 'block';
     el('btnRetry').textContent = '✏️ 間違えた問題だけ、もう一度（' + missed.length + '問）';
+  }
+  var rd=el('roundsDone');
+  if(rd){
+    if(rc){
+      if(rc.count===3)rd.textContent='🎉 3回達成！3回回せたね！'+(rc.justBonus?' ボーナス+30コイン！':'');
+      else if(rc.count>3)rd.textContent='🔁 これで'+rc.count+'回目！3回達成ずみ🎉';
+      else rd.textContent='🔁 これで'+rc.count+'回目！あと'+(3-rc.count)+'回で3回達成';
+    }else{
+      rd.innerHTML=roundsStampText(roundsLoad());
+    }
   }
 }
 function judge(ok){
@@ -280,6 +298,31 @@ el('btnOk').addEventListener('click', function(){ judge(true); });
 el('btnNg').addEventListener('click', function(){ judge(false); });
 el('btnRetry').addEventListener('click', function(){ startRound(missed, false); });
 el('btnRestart').addEventListener('click', init);
+/* ==== 3回チャレンジ（解いた回数カウント） ==== */
+var ROUNDS_KEY='stepup-ichimon-rounds-'+MPAGE.replace(/\.html$/,'');
+function roundsLoad(){try{var v=JSON.parse(localStorage.getItem(ROUNDS_KEY));if(v&&typeof v.count==='number')return{count:v.count,bonus:!!v.bonus};}catch(e){}return{count:0,bonus:false};}
+function roundsSave(r){try{localStorage.setItem(ROUNDS_KEY,JSON.stringify(r));}catch(e){}}
+function roundsDots(n){var d='';for(var i=0;i<3;i++){d+=(i<n?'●':'○');}return d;}
+function roundsStampText(r){
+  if(r.count>=3)return '🔁 3回チャレンジ <span class="rounds-dots">●●●</span> 3回達成！🎉'+(r.count>3?'（'+r.count+'回）':'');
+  return '🔁 3回チャレンジ <span class="rounds-dots">'+roundsDots(r.count)+'</span>（'+r.count+'/3回）あと'+(3-r.count)+'回！';
+}
+function renderRounds(){var s=el('roundsStamp');if(s)s.innerHTML=roundsStampText(roundsLoad());}
+function countRound(){
+  var r=roundsLoad();r.count+=1;
+  var justBonus=false;
+  if(r.count>=3&&!r.bonus){r.bonus=true;justBonus=true;}
+  roundsSave(r);
+  if(justBonus){coinAward(30,'一問一答3回達成ボーナス','ichimon-3rounds:'+MPAGE.replace(/\.html$/,''),1);}
+  renderRounds();
+  return{count:r.count,justBonus:justBonus};
+}
+el('roundsReset').addEventListener('click',function(){
+  if(!confirm('解いた回数を0に戻しますか？'))return;
+  var r=roundsLoad();r.count=0;roundsSave(r);renderRounds();
+  var d=el('roundsDone');if(d)d.textContent='';
+});
+renderRounds();
 init();
 /* ==== ご褒美コイン ==== */
 var COIN_CHILD='sakuya';
