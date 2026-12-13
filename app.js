@@ -895,6 +895,76 @@ function ensureTodayNyushiMissionInPlan(){
  if(todayMissionPlanState(mission)!=='none')return;
  addAssignmentToTodayPlan(mission.id,mission.title,'19:00',40,{});
 }
+// ------------------------------------------------------------
+// どこスタを進めたらコイン加算（壱凰のみ・1日1回・+10コイン）
+// ・その日のミッションに「どこスタ」が入っている日だけ、
+//   計画画面のミッション枠に「どこスタを進めた ✓」ボタンを出す。
+// ・二重加算防止は既存のコインclaim仕組みに合わせる:
+//   stepup-coinclaims-iori の "YYYY-MM-DD:dokosuta"。
+//   あわせてコイン履歴に今日の「どこスタ」加算が既にあれば
+//   加算しない（端末間同期のタイミング差への二重の守り）。
+// ・進めた日の記録は stepup-dokosuta-iori（日付文字列の配列、
+//   朝活 stepup-morning-iori と同じ形式）に残す。
+//   stepup- で始まるキーは全データ同期の対象なので、
+//   端末をまたいでも記録とclaimが共有される。
+// ------------------------------------------------------------
+const DOKOSUTA_COIN_AMOUNT=10;
+function dokosutaRecordedDates(){
+ try{
+  const v=JSON.parse(localStorage.getItem('stepup-dokosuta-iori')||'[]');
+  return Array.isArray(v)?v.filter(d=>typeof d==='string'):[];
+ }catch(e){return[]}
+}
+function dokosutaDoneToday(){
+ if(dokosutaRecordedDates().includes(PLAN_DATE))return true;
+ try{
+  const claims=JSON.parse(localStorage.getItem('stepup-coinclaims-iori')||'{}')||{};
+  if(claims[PLAN_DATE+':dokosuta'])return true;
+ }catch(e){}
+ return false;
+}
+function awardDokosutaCoin(){
+ try{
+  const coinKey='stepup-coins-iori';
+  const claimKey='stepup-coinclaims-iori';
+  let claims={};
+  try{claims=JSON.parse(localStorage.getItem(claimKey)||'{}')||{};}catch(e){claims={};}
+  const ck=PLAN_DATE+':dokosuta';
+  let data={total:0,history:[]};
+  try{const saved=JSON.parse(localStorage.getItem(coinKey)||'null');if(saved&&typeof saved.total==='number'&&Array.isArray(saved.history))data=saved;}catch(e){}
+  const alreadyInHistory=data.history.some(h=>h&&h.date===PLAN_DATE&&h.source==='どこスタ');
+  let awarded=0;
+  if(!claims[ck]&&!alreadyInHistory){
+   claims[ck]=1;
+   localStorage.setItem(claimKey,JSON.stringify(claims));
+   data.total+=DOKOSUTA_COIN_AMOUNT;
+   data.history.push({date:PLAN_DATE,source:'どこスタ',amount:DOKOSUTA_COIN_AMOUNT});
+   if(data.history.length>200)data.history=data.history.slice(data.history.length-200);
+   localStorage.setItem(coinKey,JSON.stringify(data));
+   awarded=DOKOSUTA_COIN_AMOUNT;
+  }else if(!claims[ck]){
+   // 履歴にはあるがclaimが無い場合（同期の順序差）はclaimだけ補う
+   claims[ck]=1;
+   localStorage.setItem(claimKey,JSON.stringify(claims));
+  }
+  const dates=dokosutaRecordedDates();
+  if(!dates.includes(PLAN_DATE)){
+   dates.push(PLAN_DATE);
+   localStorage.setItem('stepup-dokosuta-iori',JSON.stringify(dates));
+  }
+  return awarded;
+ }catch(e){
+  console.error('どこスタのコイン付与に失敗しました',e);
+  return 0;
+ }
+}
+function dokosutaBannerHtml(mission){
+ if(!mission.title||!mission.title.includes('どこスタ'))return'';
+ if(dokosutaDoneToday()){
+  return '<p style="margin:8px 0 0;color:#2e7d32;font-weight:bold">どこスタ記録済み ✓ 🪙 +'+DOKOSUTA_COIN_AMOUNT+'コイン</p>';
+ }
+ return '<button type="button" id="dokosutaDoneBtn" class="plan-edit-btn" style="margin-top:8px">どこスタを進めた ✓（🪙 +'+DOKOSUTA_COIN_AMOUNT+'コイン）</button>';
+}
 function renderTodayNyushiMissionBanner(){
  const tabs=document.querySelector('.planner-mode-tabs');
  if(!tabs)return;
@@ -913,7 +983,7 @@ function renderTodayNyushiMissionBanner(){
  if(mission.done)statusHtml='<p style="margin:6px 0 0;color:#2e7d32;font-weight:bold">完了 ✓ おつかれさま</p>';
  else if(state==='in-plan')statusHtml='<p style="margin:6px 0 0;color:#2e7d32;font-weight:bold">今日の計画に入っています。下の「今日の計画」で時刻を調整できます。</p>';
  else statusHtml='<button type="button" id="todayNyushiMissionAddBtn" class="plan-edit-btn" style="margin-top:8px">今日の計画に入れる</button>';
- banner.innerHTML=`<div class="card-title"><span>🎓</span><h2>今日の入試ミッション</h2></div><p style="margin:4px 0 0;font-weight:bold">${escapeHtml(mission.title)}</p>${statusHtml}`;
+ banner.innerHTML=`<div class="card-title"><span>🎓</span><h2>今日の入試ミッション</h2></div><p style="margin:4px 0 0;font-weight:bold">${escapeHtml(mission.title)}</p>${statusHtml}${dokosutaBannerHtml(mission)}`;
  const addBtn=banner.querySelector('#todayNyushiMissionAddBtn');
  if(addBtn)addBtn.onclick=()=>{
   const startTime=document.querySelector('#manualPlanAssignmentStart')?.value||'19:00';
@@ -923,6 +993,11 @@ function renderTodayNyushiMissionBanner(){
   if(idx>-1){raw[idx][4].archived=false;raw[idx][4].updatedAt=new Date().toISOString();saveRawCustomTasks(raw)}
   else addAssignmentToTodayPlan(mission.id,mission.title,startTime,40,{});
   renderManualPlanList();render();
+ };
+ const dokosutaBtn=banner.querySelector('#dokosutaDoneBtn');
+ if(dokosutaBtn)dokosutaBtn.onclick=()=>{
+  awardDokosutaCoin();
+  renderTodayNyushiMissionBanner();
  };
 }
 function populateManualPlanAssignmentSelect(){
@@ -1582,6 +1657,10 @@ function collectStudyLog(childId,dateStr){
  try{
   const morning=JSON.parse(localStorage.getItem(`stepup-morning-${childId}`)||'[]');
   if(Array.isArray(morning)&&morning.includes(dateStr))items.push('朝活 ✓');
+ }catch(e){}
+ try{
+  const dokosuta=JSON.parse(localStorage.getItem(`stepup-dokosuta-${childId}`)||'[]');
+  if(Array.isArray(dokosuta)&&dokosuta.includes(dateStr))items.push('どこスタ ✓');
  }catch(e){}
  try{
   const finals=JSON.parse(localStorage.getItem(finalsDoneKey(childId))||'{}');
