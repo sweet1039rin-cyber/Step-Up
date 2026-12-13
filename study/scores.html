@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>テストの点数と内申ミッション｜Step Up</title>
+<style>
+:root{--ink:#1c2733;--accent:#ff6b9d;--accent-dark:#c2255c;--navy:#1a1a5e;--line:#d9e2ec;--soft:#f4f7fb}
+body.iori{--accent:#e03131;--accent-dark:#c2255c;--soft:#fff5f5}
+body.sakuya{--accent:#1971c2;--accent-dark:#1864ab;--soft:#eef6ff}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);
+ font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+ font-size:18px;line-height:1.85;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:20px 18px 56px}
+h1{font-size:1.55rem;line-height:1.45;border-bottom:4px solid var(--accent);padding-bottom:.35em;margin:.4em 0 .8em}
+h2{font-size:1.3rem;line-height:1.5;border-left:8px solid var(--accent);padding:.1em 0 .1em .5em;margin:1.4em 0 .6em;background:var(--soft)}
+p{margin:.6em 0}
+strong{color:var(--accent-dark)}
+.backlink{display:inline-block;margin-top:28px;background:var(--accent);color:#fff;font-weight:700;
+ text-decoration:none;padding:14px 22px;border-radius:999px;font-size:1.05rem}
+.toplink{font-size:.95rem;margin-bottom:4px}
+.toplink a{color:var(--navy)}
+footer{margin-top:10px}
+@media (max-width:600px){body{font-size:17px}.wrap{padding:14px 12px 48px}h1{font-size:1.35rem}h2{font-size:1.18rem}}
+.mission-note{border:3px solid #f2b134;border-radius:14px;padding:14px 18px;background:#fff7ea;font-weight:700;color:var(--navy)}
+.child-btn{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:1.4rem;
+ padding:26px 16px;border-radius:18px;margin:16px 0;color:#fff}
+.child-btn.iori{background:#e03131}
+.child-btn.sakuya{background:#1971c2}
+.panel{border:2px solid var(--line);border-radius:16px;padding:18px;background:#fff;box-shadow:0 2px 8px rgba(26,26,94,.06);margin:14px 0}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.chip{flex:1 1 130px;font-family:inherit;font-size:1.05rem;font-weight:700;padding:14px 8px;border-radius:12px;
+ border:3px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:56px;-webkit-tap-highlight-color:transparent}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:active{transform:scale(.98)}
+label.flabel{display:block;font-weight:700;color:var(--navy);margin:14px 0 4px}
+input[type=text],input[type=date]{width:100%;font-family:inherit;font-size:1.15rem;padding:14px 12px;
+ border:3px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:8px 0}
+@media (max-width:560px){.score-grid{grid-template-columns:1fr}}
+.score-row{display:flex;align-items:center;gap:10px}
+.score-row .sname{flex:0 0 5.2em;font-weight:700;color:var(--navy)}
+.score-row input{flex:1;width:100%;font-family:inherit;font-size:1.25rem;font-weight:700;text-align:center;
+ padding:12px 6px;border:3px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.score-row .ten{flex:0 0 auto;color:#54677a}
+.bigbtn{display:block;width:100%;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
+ border:3px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;min-height:64px;margin-top:16px;-webkit-tap-highlight-color:transparent}
+.bigbtn:active{transform:scale(.98)}
+.subbtn{display:block;width:100%;font-family:inherit;font-size:1.05rem;font-weight:700;padding:14px 10px;border-radius:14px;
+ border:3px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:56px;margin-top:10px;-webkit-tap-highlight-color:transparent}
+.form-msg{font-weight:700;color:var(--accent-dark);min-height:1.6em;margin-top:8px}
+.grade-row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.grade-row .sname{flex:0 0 5.2em;font-weight:700;color:var(--navy)}
+.grade-btns{display:flex;gap:8px;flex:1}
+.gbtn{flex:1;font-family:inherit;font-size:1.2rem;font-weight:700;padding:12px 0;border-radius:12px;min-height:56px;
+ border:3px solid var(--line);background:#fff;color:#54677a;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.gbtn:active{transform:scale(.96)}
+.naishin-total{font-size:1.3rem;font-weight:700;color:var(--navy);text-align:center;margin:14px 0 0}
+.stat-row{margin:14px 0}
+.stat-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.stat-name{font-weight:700;color:var(--navy);font-size:1.15rem;flex:0 0 5.2em}
+.stat-latest{font-size:1.35rem;font-weight:700}
+.stat-sub{color:#54677a;font-size:.95rem}
+.delta-up{color:#2b8a3e;font-weight:700}
+.delta-down{color:#e03131;font-weight:700}
+.delta-flat{color:#54677a;font-weight:700}
+.weak-badge{background:#e03131;color:#fff;font-weight:700;font-size:.9rem;padding:2px 12px;border-radius:999px}
+.bar-track{height:18px;background:var(--soft);border:2px solid var(--line);border-radius:999px;overflow:hidden;margin-top:4px}
+.bar-fill{height:100%;border-radius:999px;transition:width .3s}
+.hist-row{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:#fff}
+.hist-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hist-name{font-weight:700;color:var(--navy);font-size:1.15rem}
+.hist-date{color:#54677a}
+.hist-avg{margin-left:auto;font-weight:700}
+.hist-scores{color:#33475b;font-size:.98rem;margin:.3em 0}
+.hist-btns{display:flex;gap:10px;margin-top:10px}
+.hist-btns button{flex:1;font-family:inherit;font-size:1.05rem;font-weight:700;padding:12px 8px;border-radius:12px;
+ min-height:52px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn-edit{border:3px solid var(--navy);background:#fff;color:var(--navy)}
+.btn-del{border:3px solid #e03131;background:#fff;color:#e03131}
+.empty-note{border:3px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:#54677a;font-weight:700;background:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/* ==== テストの点数と内申ミッション ====
+   保存キー: stepup-scores-<child>（stepup- プレフィックス＝端末間同期の対象）
+   データ: {tests:[{id,name,date,scores:{教科:点数},awarded}], naishin:{学期:{教科:1〜5}}, awarded:[付与済みキー]}
+   ポイント: テスト点数の初回保存で+50、内申が学期ごとに9教科そろった初回保存で+100。
+   付与済みキーをデータ内に保持するので、編集・再保存・削除後の入れ直しでは再付与されない。 */
+var SUBJECTS=['国語','数学','英語','理科','社会','音楽','美術','保健体育','技術家庭'];
+var TERMS=['1学期','2学期','3学期'];
+var TEST_NAME_CANDIDATES=['中間テスト','期末テスト','実力テスト','診断テスト'];
+var CHILD_INFO={
+  iori:{name:'壱凰',grade:'中3',top:'iori.html',topLabel:'中3トップへ戻る'},
+  sakuya:{name:'朔埜',grade:'中1',top:'sakuya.html',topLabel:'中1トップへ戻る'}
+};
+function getChild(){
+  var m=/[?&]child=(iori|sakuya)(?:&|$)/.exec(location.search||'');
+  return m?m[1]:null;
+}
+var CHILD=getChild();
+function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function el(id){return document.getElementById(id);}
+
+/* ---- データの読み書き ---- */
+function storageKey(){return 'stepup-scores-'+CHILD;}
+function emptyData(){return{tests:[],naishin:{},awarded:[]};}
+function loadData(){
+  try{
+    var v=JSON.parse(localStorage.getItem(storageKey()));
+    if(v&&typeof v==='object'){
+      if(!Array.isArray(v.tests))v.tests=[];
+      if(!v.naishin||typeof v.naishin!=='object'||Array.isArray(v.naishin))v.naishin={};
+      if(!Array.isArray(v.awarded))v.awarded=[];
+      return v;
+    }
+  }catch(e){}
+  return emptyData();
+}
+function saveData(data){try{localStorage.setItem(storageKey(),JSON.stringify(data));}catch(e){}}
+
+/* ---- ご褒美コイン（既存ページと同じ仕組み） ---- */
+var COIN_KEY='stepup-coins-'+CHILD;
+var CLAIM_KEY='stepup-coinclaims-'+CHILD;
+function coinLoad(){try{var v=JSON.parse(localStorage.getItem(COIN_KEY));if(v&&typeof v.total==='number'&&Array.isArray(v.history))return v;}catch(e){}return{total:0,history:[]};}
+function coinClaimsLoad(){try{var v=JSON.parse(localStorage.getItem(CLAIM_KEY));if(v&&typeof v==='object'&&v!==null)return v;}catch(e){}return{};}
+function coinAward(amount,sourceLabel,claimId,dailyCap){
+  if(!amount||amount<=0)return 0;
+  if(dailyCap==null)dailyCap=1;
+  if(claimId){
+    var claims=coinClaimsLoad();
+    var ck=todayStr()+':'+claimId;
+    var n=claims[ck]||0;
+    if(n>=dailyCap)return 0;
+    claims[ck]=n+1;
+    try{localStorage.setItem(CLAIM_KEY,JSON.stringify(claims));}catch(e){}
+  }
+  var data=coinLoad();
+  data.total+=amount;
+  data.history.push({date:todayStr(),source:sourceLabel,amount:amount});
+  if(data.history.length>200)data.history=data.history.slice(data.history.length-200);
+  try{localStorage.setItem(COIN_KEY,JSON.stringify(data));}catch(e){}
+  coinToast(amount);
+  return amount;
+}
+function coinToast(amount){
+  var t=document.createElement('div');
+  t.textContent='🪙 +'+amount+'コイン！';
+  t.setAttribute('style','position:fixed;right:16px;bottom:16px;z-index:9999;background:#1a1a5e;color:#fff;font-weight:700;font-size:1.1rem;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .3s;pointer-events:none');
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='1';},10);
+  setTimeout(function(){t.style.opacity='0';},1700);
+  setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},2200);
+}
+
+/* ---- テスト点数の保存・削除 ---- */
+function testAwardKey(name,date){return 'test:'+name+'|'+date;}
+function cleanScores(scores){
+  var out={};
+  SUBJECTS.forEach(function(s){
+    var v=scores?scores[s]:null;
+    if(v===null||v===undefined||v==='')return;
+    var n=Number(v);
+    if(!isFinite(n))return;
+    out[s]=Math.round(n);
+  });
+  return out;
+}
+function addOrUpdateTest(input){
+  var name=String(input.name||'').trim();
+  var date=String(input.date||'').trim();
+  var scores=cleanScores(input.scores);
+  if(!name)return{ok:false,error:'テストの名前を入れてね'};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return{ok:false,error:'テストの日付を入れてね'};
+  var entered=Object.keys(scores);
+  if(entered.length===0)return{ok:false,error:'点数を1教科以上入れてね'};
+  for(var i=0;i<entered.length;i++){
+    var v=scores[entered[i]];
+    if(v<0||v>100)return{ok:false,error:entered[i]+'の点数は0〜100で入れてね'};
+  }
+  var data=loadData();
+  var entry=null;
+  if(input.id){
+    for(var j=0;j<data.tests.length;j++){if(data.tests[j].id===input.id)entry=data.tests[j];}
+    if(!entry)return{ok:false,error:'直すテストが見つからなかったよ'};
+  }
+  var dup=data.tests.some(function(t){return t.name===name&&t.date===date&&(!entry||t.id!==entry.id);});
+  if(dup)return{ok:false,error:'同じ名前と日付のテストがもう入っているよ。直すときは履歴の「直す」からどうぞ'};
+  if(!entry){
+    entry={id:'t'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),awarded:false};
+    data.tests.push(entry);
+  }
+  entry.name=name;entry.date=date;entry.scores=scores;
+  var awardedAmount=0;
+  var key=testAwardKey(name,date);
+  if(!entry.awarded&&data.awarded.indexOf(key)<0){
+    awardedAmount=coinAward(50,'テスト点数入力ミッション','scores-test:'+name+':'+date,1);
+    if(awardedAmount>0)data.awarded.push(key);
+  }
+  if(data.awarded.indexOf(key)>=0)entry.awarded=true;
+  saveData(data);
+  return{ok:true,awarded:awardedAmount,id:entry.id};
+}
+function deleteTest(id){
+  var data=loadData();
+  var before=data.tests.length;
+  data.tests=data.tests.filter(function(t){return t.id!==id;});
+  if(data.tests.length===before)return{ok:false};
+  saveData(data);
+  return{ok:true};
+}
+
+/* ---- 内申の保存・削除 ---- */
+function naishinAwardKey(term){return 'naishin:'+term;}
+function cleanGrades(grades){
+  var out={};
+  SUBJECTS.forEach(function(s){
+    var v=grades?grades[s]:null;
+    if(v===null||v===undefined||v==='')return;
+    var n=Math.round(Number(v));
+    if(n>=1&&n<=5)out[s]=n;
+  });
+  return out;
+}
+function saveNaishinTerm(term,grades){
+  if(TERMS.indexOf(term)<0)return{ok:false,error:'学期をえらんでね'};
+  var clean=cleanGrades(grades);
+  var entered=Object.keys(clean).length;
+  if(entered===0)return{ok:false,error:'内申を1教科以上えらんでね'};
+  var data=loadData();
+  data.naishin[term]=clean;
+  var awardedAmount=0;
+  var key=naishinAwardKey(term);
+  if(entered===SUBJECTS.length&&data.awarded.indexOf(key)<0){
+    awardedAmount=coinAward(100,'内申入力ミッション','scores-naishin:'+term,1);
+    if(awardedAmount>0)data.awarded.push(key);
+  }
+  saveData(data);
+  return{ok:true,awarded:awardedAmount,complete:entered===SUBJECTS.length,entered:entered};
+}
+function deleteNaishinTerm(term){
+  var data=loadData();
+  if(!data.naishin[term])return{ok:false};
+  delete data.naishin[term];
+  saveData(data);
+  return{ok:true};
+}
+
+/* ---- 苦手科目の集計 ---- */
+function sortedTests(data){
+  return data.tests.map(function(t,i){return{t:t,i:i};})
+    .sort(function(a,b){if(a.t.date!==b.t.date)return a.t.date<b.t.date?-1:1;return a.i-b.i;})
+    .map(function(x){return x.t;});
+}
+function subjectStats(data){
+  var tests=sortedTests(data);
+  var stats=SUBJECTS.map(function(s){
+    var vals=[];
+    tests.forEach(function(t){if(typeof t.scores[s]==='number')vals.push({date:t.date,score:t.scores[s]});});
+    if(vals.length===0)return{subject:s,count:0};
+    var sum=vals.reduce(function(a,v){return a+v.score;},0);
+    var latest=vals[vals.length-1];
+    var prev=vals.length>=2?vals[vals.length-2]:null;
+    return{
+      subject:s,count:vals.length,
+      latest:latest.score,latestDate:latest.date,
+      average:Math.round(sum/vals.length*10)/10,
+      prev:prev?prev.score:null,
+      delta:prev?latest.score-prev.score:null,
+      weak:false
+    };
+  });
+  var withData=stats.filter(function(s){return s.count>0;});
+  if(withData.length>=3){
+    var byAvg=withData.slice().sort(function(a,b){return a.average-b.average;});
+    byAvg.slice(0,2).forEach(function(s){if(s.average<75)s.weak=true;});
+  }
+  return stats;
+}
+function naishinStats(data){
+  var termTotals=TERMS.filter(function(term){return data.naishin[term];}).map(function(term){
+    var g=data.naishin[term];
+    var entered=Object.keys(g).length;
+    var total=Object.keys(g).reduce(function(a,s){return a+g[s];},0);
+    return{term:term,total:total,entered:entered,complete:entered===SUBJECTS.length};
+  });
+  var subjects=SUBJECTS.map(function(s){
+    var latest=null,latestTerm=null;
+    TERMS.forEach(function(term){
+      var g=data.naishin[term];
+      if(g&&typeof g[s]==='number'){latest=g[s];latestTerm=term;}
+    });
+    return{subject:s,latest:latest,latestTerm:latestTerm,weak:latest!==null&&latest<=2};
+  });
+  return{termTotals:termTotals,subjects:subjects};
+}
+
+/* ---- 画面 ---- */
+var editingTestId=null;
+var selectedTerm='1学期';
+var naishinDraft={};
+
+function barColor(score){return score>=80?'#2b8a3e':(score>=60?'#f08c00':'#e03131');}
+function deltaHtml(delta){
+  if(delta===null||delta===undefined)return'';
+  if(delta>0)return' <span class="delta-up">↑+'+delta+'</span>';
+  if(delta<0)return' <span class="delta-down">↓'+delta+'</span>';
+  return' <span class="delta-flat">→±0</span>';
+}
+function renderStats(){
+  var data=loadData();
+  var stats=subjectStats(data);
+  var withData=stats.filter(function(s){return s.count>0;});
+  var html='';
+  if(withData.length===0){
+    html='<div class="empty-note">テストの点数を入力すると、苦手な科目が見えるようになるよ</div>';
+  }else{
+    var weakNames=withData.filter(function(s){return s.weak;}).map(function(s){return s.subject;});
+    if(weakNames.length>0){
+      html+='<p>いまの苦手かも：<strong>'+esc(weakNames.join('・'))+'</strong>（平均点が低めの教科）</p>';
+    }else if(withData.length>=3){
+      html+='<p><strong>バランスよく取れてるね！</strong>この調子でいこう。</p>';
+    }
+    stats.forEach(function(s){
+      if(s.count===0)return;
+      html+='<div class="stat-row"><div class="stat-head">'
+        +'<span class="stat-name">'+esc(s.subject)+'</span>'
+        +'<span class="stat-latest">'+s.latest+'点</span>'
+        +deltaHtml(s.delta)
+        +'<span class="stat-sub">平均 '+s.average+'点（'+s.count+'回分）</span>'
+        +(s.weak?'<span class="weak-badge">苦手かも</span>':'')
+        +'</div><div class="bar-track"><div class="bar-fill" style="width:'+s.latest+'%;background:'+barColor(s.latest)+'"></div></div></div>';
+    });
+  }
+  var ns=naishinStats(data);
+  if(ns.termTotals.length>0){
+    html+='<h3 style="color:var(--navy);margin:1.2em 0 .2em">内申点</h3>';
+    ns.termTotals.forEach(function(t){
+      html+='<p><strong>'+esc(t.term)+'</strong>：合計 '+t.total+'点'+(t.complete?'（45点満点）':'（'+t.entered+'教科入力済み）')+'</p>';
+    });
+    ns.subjects.forEach(function(s){
+      if(s.latest===null)return;
+      var color=s.latest>=4?'#2b8a3e':(s.latest===3?'#f08c00':'#e03131');
+      html+='<div class="stat-row"><div class="stat-head">'
+        +'<span class="stat-name">'+esc(s.subject)+'</span>'
+        +'<span class="stat-latest">'+s.latest+'</span>'
+        +'<span class="stat-sub">'+esc(s.latestTerm)+'</span>'
+        +(s.weak?'<span class="weak-badge">苦手かも</span>':'')
+        +'</div><div class="bar-track"><div class="bar-fill" style="width:'+(s.latest/5*100)+'%;background:'+color+'"></div></div></div>';
+    });
+  }
+  el('statsArea').innerHTML=html;
+}
+function renderHistory(){
+  var data=loadData();
+  var tests=sortedTests(data).slice().reverse();
+  var html='';
+  if(tests.length===0){
+    html='<div class="empty-note">まだ入力がないよ。下のフォームから最初のテストを入れてみよう</div>';
+  }else{
+    tests.forEach(function(t){
+      var entered=SUBJECTS.filter(function(s){return typeof t.scores[s]==='number';});
+      var avg=entered.length?Math.round(entered.reduce(function(a,s){return a+t.scores[s];},0)/entered.length*10)/10:0;
+      html+='<div class="hist-row"><div class="hist-head">'
+        +'<span class="hist-name">'+esc(t.name)+'</span>'
+        +'<span class="hist-date">'+esc(t.date)+'</span>'
+        +'<span class="hist-avg">平均 '+avg+'点</span></div>'
+        +'<div class="hist-scores">'+entered.map(function(s){return esc(s)+' '+t.scores[s];}).join('／')+'</div>'
+        +'<div class="hist-btns">'
+        +'<button type="button" class="btn-edit" data-action="edit-test" data-id="'+esc(t.id)+'">✏️ 直す</button>'
+        +'<button type="button" class="btn-del" data-action="del-test" data-id="'+esc(t.id)+'">🗑 消す</button>'
+        +'</div></div>';
+    });
+  }
+  el('historyArea').innerHTML=html;
+  var ns=naishinStats(data);
+  var nhtml='';
+  if(ns.termTotals.length===0){
+    nhtml='<div class="empty-note">内申はまだ入力がないよ。9教科そろえて保存すると+100コイン！</div>';
+  }else{
+    ns.termTotals.forEach(function(t){
+      var g=data.naishin[t.term];
+      var detail=SUBJECTS.filter(function(s){return typeof g[s]==='number';})
+        .map(function(s){return esc(s)+' '+g[s];}).join('／');
+      nhtml+='<div class="hist-row"><div class="hist-head">'
+        +'<span class="hist-name">内申 '+esc(t.term)+'</span>'
+        +'<span class="hist-avg">合計 '+t.total+'点'+(t.complete?'／45':'（'+t.entered+'教科）')+'</span></div>'
+        +'<div class="hist-scores">'+detail+'</div>'
+        +'<div class="hist-btns">'
+        +'<button type="button" class="btn-edit" data-action="edit-naishin" data-term="'+esc(t.term)+'">✏️ 直す</button>'
+        +'<button type="button" class="btn-del" data-action="del-naishin" data-term="'+esc(t.term)+'">🗑 消す</button>'
+        +'</div></div>';
+    });
+  }
+  el('naishinHistoryArea').innerHTML=nhtml;
+}
+function renderNaishinForm(){
+  var chips=TERMS.map(function(term){
+    return'<button type="button" class="chip'+(term===selectedTerm?' on':'')+'" data-action="term" data-term="'+term+'">'+term+'</button>';
+  }).join('');
+  el('termChips').innerHTML=chips;
+  var rows=SUBJECTS.map(function(s){
+    var btns=[1,2,3,4,5].map(function(n){
+      return'<button type="button" class="gbtn'+(naishinDraft[s]===n?' on':'')+'" data-action="grade" data-subject="'+s+'" data-grade="'+n+'">'+n+'</button>';
+    }).join('');
+    return'<div class="grade-row"><span class="sname">'+s+'</span><div class="grade-btns">'+btns+'</div></div>';
+  }).join('');
+  el('naishinGrid').innerHTML=rows;
+  var entered=Object.keys(naishinDraft).length;
+  var total=Object.keys(naishinDraft).reduce(function(a,s){return a+naishinDraft[s];},0);
+  el('naishinTotal').textContent=entered===SUBJECTS.length
+    ?'合計 '+total+'点（45点満点）'
+    :'合計 '+total+'点（'+entered+'／9教科）あと'+(SUBJECTS.length-entered)+'教科で+100コインの対象だよ';
+}
+function loadNaishinDraftForTerm(){
+  var data=loadData();
+  naishinDraft={};
+  var g=data.naishin[selectedTerm];
+  if(g)SUBJECTS.forEach(function(s){if(typeof g[s]==='number')naishinDraft[s]=g[s];});
+}
+function resetTestForm(){
+  editingTestId=null;
+  el('testName').value='';
+  el('testDate').value=todayStr();
+  SUBJECTS.forEach(function(s,i){el('score'+i).value='';});
+  el('saveTestBtn').textContent='💾 テストの点数を保存する（+50コイン）';
+  el('cancelEditBtn').style.display='none';
+  el('formTitle').textContent='✏️ テストの点数を入力';
+}
+function fillTestForm(t){
+  editingTestId=t.id;
+  el('testName').value=t.name;
+  el('testDate').value=t.date;
+  SUBJECTS.forEach(function(s,i){el('score'+i).value=(typeof t.scores[s]==='number')?t.scores[s]:'';});
+  el('saveTestBtn').textContent='💾 直して保存する';
+  el('cancelEditBtn').style.display='block';
+  el('formTitle').textContent='✏️ テストの点数を直す';
+  el('formMsg').textContent='';
+}
+function refreshAll(){renderStats();renderHistory();renderNaishinForm();}
+
+function onSaveTest(){
+  var scores={};
+  SUBJECTS.forEach(function(s,i){
+    var v=el('score'+i).value;
+    if(v!==''&&v!==null&&v!==undefined)scores[s]=v;
+  });
+  var res=addOrUpdateTest({id:editingTestId,name:el('testName').value,date:el('testDate').value,scores:scores});
+  if(!res.ok){el('formMsg').textContent=res.error;return;}
+  el('formMsg').textContent=res.awarded>0
+    ?'保存したよ！ミッション達成で+'+res.awarded+'コイン🎉'
+    :'保存したよ！';
+  resetTestForm();
+  refreshAll();
+}
+function onSaveNaishin(){
+  var res=saveNaishinTerm(selectedTerm,naishinDraft);
+  if(!res.ok){el('naishinMsg').textContent=res.error;return;}
+  el('naishinMsg').textContent=res.awarded>0
+    ?selectedTerm+'の内申を保存したよ！ミッション達成で+'+res.awarded+'コイン🎉'
+    :(res.complete?selectedTerm+'の内申を保存したよ！':selectedTerm+'の内申を保存したよ。9教科そろうと+100コインだよ');
+  refreshAll();
+}
+function onAction(e){
+  var t=e.target;
+  while(t&&!(t.getAttribute&&t.getAttribute('data-action')))t=t.parentNode;
+  if(!t)return;
+  var action=t.getAttribute('data-action');
+  if(action==='test-name'){
+    el('testName').value=t.getAttribute('data-name');
+  }else if(action==='save-test'){
+    onSaveTest();
+  }else if(action==='cancel-edit'){
+    resetTestForm();el('formMsg').textContent='';
+  }else if(action==='edit-test'){
+    var data=loadData();
+    var found=null;
+    data.tests.forEach(function(x){if(x.id===t.getAttribute('data-id'))found=x;});
+    if(found){fillTestForm(found);window.scrollTo(0,0);}
+  }else if(action==='del-test'){
+    var d2=loadData();var target=null;
+    d2.tests.forEach(function(x){if(x.id===t.getAttribute('data-id'))target=x;});
+    if(target&&confirm('「'+target.name+'（'+target.date+'）」を消しますか？')){
+      deleteTest(target.id);
+      if(editingTestId===target.id)resetTestForm();
+      refreshAll();
+    }
+  }else if(action==='term'){
+    selectedTerm=t.getAttribute('data-term');
+    loadNaishinDraftForTerm();
+    el('naishinMsg').textContent='';
+    renderNaishinForm();
+  }else if(action==='grade'){
+    var s=t.getAttribute('data-subject');
+    var n=Number(t.getAttribute('data-grade'));
+    if(naishinDraft[s]===n)delete naishinDraft[s];else naishinDraft[s]=n;
+    renderNaishinForm();
+  }else if(action==='save-naishin'){
+    onSaveNaishin();
+  }else if(action==='edit-naishin'){
+    selectedTerm=t.getAttribute('data-term');
+    loadNaishinDraftForTerm();
+    el('naishinMsg').textContent='';
+    renderNaishinForm();
+    var anchor=el('naishinTitle');
+    if(anchor&&anchor.scrollIntoView)anchor.scrollIntoView();
+  }else if(action==='del-naishin'){
+    var term=t.getAttribute('data-term');
+    if(confirm(term+'の内申を消しますか？')){
+      deleteNaishinTerm(term);
+      if(term===selectedTerm)loadNaishinDraftForTerm();
+      refreshAll();
+    }
+  }
+}
+
+function renderApp(){
+  var app=el('app');
+  if(!CHILD){
+    document.title='テストの点数と内申ミッション｜Step Up';
+    app.innerHTML='<h1>🎯 テストの点数と内申ミッション</h1>'
+      +'<p>入力するとポイントがもらえるよ。苦手な科目も見えるようになる。</p>'
+      +'<p><strong>だれの分を入力する？</strong></p>'
+      +'<a class="child-btn iori" href="scores.html?child=iori">中3 壱凰 IORI</a>'
+      +'<a class="child-btn sakuya" href="scores.html?child=sakuya">中1 朔埜 SAKUYA</a>'
+      +'<footer><a class="backlink" href="index.html">← えらぶ画面へ戻る</a></footer>';
+    return;
+  }
+  var info=CHILD_INFO[CHILD];
+  document.body.className=CHILD;
+  document.title=info.grade+' '+info.name+' テストの点数と内申ミッション｜Step Up';
+  var scoreRows=SUBJECTS.map(function(s,i){
+    return'<div class="score-row"><span class="sname">'+s+'</span>'
+      +'<input id="score'+i+'" type="number" inputmode="numeric" min="0" max="100" placeholder="—">'
+      +'<span class="ten">点</span></div>';
+  }).join('');
+  var nameChips=TEST_NAME_CANDIDATES.map(function(n){
+    return'<button type="button" class="chip" data-action="test-name" data-name="'+n+'">'+n+'</button>';
+  }).join('');
+  app.innerHTML=
+    '<p class="toplink"><a href="'+info.top+'">← '+info.topLabel+'</a></p>'
+    +'<h1>🎯 '+info.grade+' '+info.name+' の点数・内申ミッション</h1>'
+    +'<p class="mission-note">テストの点数を入力すると+50コイン、内申を9教科そろえて入力すると学期ごとに+100コイン！<br>入力するほど、苦手な科目が見えるようになるよ。</p>'
+    +'<h2>📊 苦手科目チェック</h2>'
+    +'<div class="panel" id="statsArea"></div>'
+    +'<h2 id="formTitle">✏️ テストの点数を入力</h2>'
+    +'<div class="panel">'
+    +'<label class="flabel">テストの名前（ボタンで選んでも、自分で書いてもOK）</label>'
+    +'<div class="chips">'+nameChips+'</div>'
+    +'<input id="testName" type="text" placeholder="例：期末テスト">'
+    +'<label class="flabel">テストの日付</label>'
+    +'<input id="testDate" type="date">'
+    +'<label class="flabel">教科ごとの点数（0〜100点。分からない教科は空らんでOK）</label>'
+    +'<div class="score-grid">'+scoreRows+'</div>'
+    +'<button type="button" class="bigbtn" id="saveTestBtn" data-action="save-test">💾 テストの点数を保存する（+50コイン）</button>'
+    +'<button type="button" class="subbtn" id="cancelEditBtn" data-action="cancel-edit" style="display:none">直すのをやめる</button>'
+    +'<p class="form-msg" id="formMsg"></p>'
+    +'</div>'
+    +'<h2>🗂 入力したテスト</h2>'
+    +'<div id="historyArea"></div>'
+    +'<h2 id="naishinTitle">📋 内申点を入力</h2>'
+    +'<div class="panel">'
+    +'<label class="flabel">学期</label>'
+    +'<div class="chips" id="termChips"></div>'
+    +'<label class="flabel">教科ごとの内申（1〜5をタップ）</label>'
+    +'<div id="naishinGrid"></div>'
+    +'<p class="naishin-total" id="naishinTotal"></p>'
+    +'<button type="button" class="bigbtn" data-action="save-naishin">💾 内申を保存する（9教科そろうと+100コイン）</button>'
+    +'<p class="form-msg" id="naishinMsg"></p>'
+    +'</div>'
+    +'<h2>🗂 入力した内申</h2>'
+    +'<div id="naishinHistoryArea"></div>'
+    +'<footer><a class="backlink" href="'+info.top+'">← '+info.topLabel+'</a> '
+    +'<a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>';
+  document.addEventListener('click',onAction);
+  resetTestForm();
+  loadNaishinDraftForTerm();
+  refreshAll();
+}
+renderApp();
+
+/* テスト・確認用にロジックを公開 */
+window.ScoresApp={
+  SUBJECTS:SUBJECTS,TERMS:TERMS,getChild:getChild,
+  loadData:loadData,saveData:saveData,
+  addOrUpdateTest:addOrUpdateTest,deleteTest:deleteTest,
+  saveNaishinTerm:saveNaishinTerm,deleteNaishinTerm:deleteNaishinTerm,
+  subjectStats:subjectStats,naishinStats:naishinStats,sortedTests:sortedTests
+};
+</script>
+</body>
+</html>

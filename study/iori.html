@@ -68,6 +68,12 @@ footer{margin-top:10px}
 <body>
 <div class="wrap">
 <h1>中3 壱凰 IORI の勉強ページ</h1>
+<section id="scoresMission" style="border:3px solid #f2b134;border-radius:16px;padding:18px;margin:0 0 20px;background:#fff7ea">
+<h2 style="border:none;background:none;padding:0;margin:0 0 4px;font-size:1.3rem;color:var(--navy)">🎯 ミッション：テストの点数と内申を入力しよう</h2>
+<p style="margin:.2em 0 12px">入力するとポイントがもらえるよ。苦手な科目も見えるようになる。</p>
+<a href="scores.html?child=iori" style="display:block;text-align:center;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;padding:16px 12px;border-radius:12px;font-size:1.15rem">📊 点数・内申を入力する</a>
+<p id="scoresMissionStatus" style="margin:.7em 0 0;font-weight:700;color:var(--navy);text-align:center"></p>
+</section>
 <section class="daily-menu">
 <h2>📌 いま取り組むのはここ（入試対策）</h2>
 <p>今日の分は、<strong>課題リスト</strong>で期限が今日の「<strong>入試ミッション：…</strong>」を確認しよう。教材はすぐ下の「🎓 入試対策」から開きます。</p>
@@ -201,6 +207,19 @@ footer{margin-top:10px}
   });
  });
  refresh();
+})();
+</script>
+<script>
+// 点数・内申ミッションの入力状況表示（stepup-scores-<child> を読むだけ）
+(function(){
+ var el=document.getElementById('scoresMissionStatus');if(!el)return;
+ var d=null;try{d=JSON.parse(localStorage.getItem('stepup-scores-iori'));}catch(e){}
+ if(!d)return;
+ var t=(d.tests&&d.tests.length)||0;
+ var n=d.naishin?Object.keys(d.naishin).length:0;
+ if(t>0&&n>0)el.textContent='入力済み ✓（テスト'+t+'件・内申'+n+'学期分）';
+ else if(t>0)el.textContent='テスト入力済み ✓（'+t+'件）　内申も9教科入れるとポイントがもらえるよ';
+ else if(n>0)el.textContent='内申入力済み ✓（'+n+'学期分）　テストの点数も入れるとポイントがもらえるよ';
 })();
 </script>
 </body>
