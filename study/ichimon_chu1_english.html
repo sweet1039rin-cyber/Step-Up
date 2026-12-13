@@ -61,7 +61,7 @@ footer{margin-top:10px}
 </div>
 <div id="doneArea" style="display:none">
 <div class="done-box"><p class="done-title" id="doneTitle">🎉 おつかれさま！</p><p class="done-score" id="doneText"></p>
-<button class="jbtn known retry" id="btnRetry" type="button" style="display:none">できなかった問題だけもう一度</button>
+<button class="jbtn known retry" id="btnRetry" type="button" style="display:none">✏️ 間違えた問題だけ、もう一度</button>
 <button class="jbtn known restart" id="btnRestart" type="button">最初からもう一度</button></div>
 </div>
 <footer><a class="backlink" href="sakuya.html">← 中1トップへ戻る</a> <a class="backlink" href="../index.html" style="background:#1a1a5e">🏠 アプリへ戻る</a></footer>
@@ -194,7 +194,7 @@ function showQuestion(){
   updateProgress();
 }
 function startRound(indices, full){
-  deck = indices.slice(); pos = 0; roundOk = 0; missed = []; isFullRound = full;
+  deck = indices.slice(); if(!full){ for(var si=deck.length-1;si>0;si--){ var sj=Math.floor(Math.random()*(si+1)); var st=deck[si]; deck[si]=deck[sj]; deck[sj]=st; } } pos = 0; roundOk = 0; missed = []; isFullRound = full;
   el('doneArea').style.display = 'none';
   el('playArea').style.display = 'block';
   showQuestion();
@@ -210,19 +210,20 @@ function finish(){
   el('progressText').textContent = 'できた ' + roundOk + ' / ' + deck.length + ' 問';
   el('progressFill').style.width = '100%';
   if(missed.length === 0){
-    el('doneTitle').textContent = '🎉 全問できた！';
+    el('doneTitle').textContent = isFullRound ? '🎉 全問できた！' : '🎉 全部正解できた！';
     el('doneText').textContent = '全' + deck.length + '問、全部できました。おつかれさま！';
     el('btnRetry').style.display = 'none';
   } else {
     el('doneTitle').textContent = 'おつかれさま！';
     el('doneText').textContent = deck.length + '問中 ' + roundOk + '問できました。できなかった' + missed.length + '問は、まちがい復習ボックスに残しました。';
     el('btnRetry').style.display = 'block';
+    el('btnRetry').textContent = '✏️ 間違えた問題だけ、もう一度（' + missed.length + '問）';
   }
 }
 function judge(ok){
   if(!revealed) return;
   var origIdx = deck[pos];
-  if(ok){ roundOk++; coinAward(1,'一問一答','ichimon-english',20); }
+  if(ok){ roundOk++; if(isFullRound){ coinAward(1,'一問一答','ichimon-english',20); } }
   else { missed.push(origIdx); saveMistake(origIdx + 1); }
   pos++;
   if(pos >= deck.length){ finish(); return; }
