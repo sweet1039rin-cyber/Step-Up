@@ -2545,7 +2545,128 @@ function renderGrowth(){
   achievements.push(`家庭教師 物理　${physicsDone}／${IORI_TUTOR_PHYSICS_TOTAL_DAYS}日完了`);
  }
  achievementList.innerHTML=achievements.length?achievements.map(x=>`<div class="achievement"><i>✓</i><strong>${x}</strong></div>`).join(''):'<div class="empty-state">最初のミッションを完了すると、ここに成長が表示されます。</div>';
+ renderGrowthScores();
 }
+// ==== GROWTH SCORES START (update70: テスト点数・内申を成長タブに表示) ====
+// study/scores.html が保存する stepup-scores-{childId} を読み、成長タブの
+// 「04 テストの点数・内申」セクションに表示する。苦手判定は scores.html と
+// 同じロジック（テストは平均75未満の低い2教科、内申は評定2以下）。
+const GROWTH_SCORE_SUBJECTS=['国語','数学','英語','理科','社会','音楽','美術','保健体育','技術家庭'];
+const GROWTH_SCORE_TERMS=['1学期','2学期','3学期'];
+function growthScoresEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function loadGrowthScores(childId){
+  try{
+    const v=JSON.parse(localStorage.getItem('stepup-scores-'+childId));
+    if(v&&typeof v==='object'){
+      if(!Array.isArray(v.tests))v.tests=[];
+      if(!v.naishin||typeof v.naishin!=='object'||Array.isArray(v.naishin))v.naishin={};
+      return v;
+    }
+  }catch(e){}
+  return{tests:[],naishin:{}};
+}
+function growthSubjectStats(data){
+  const tests=data.tests.map((t,i)=>({t,i}))
+    .sort((a,b)=>a.t.date!==b.t.date?(a.t.date<b.t.date?-1:1):a.i-b.i)
+    .map(x=>x.t);
+  const stats=GROWTH_SCORE_SUBJECTS.map(s=>{
+    const vals=[];
+    tests.forEach(t=>{if(t.scores&&typeof t.scores[s]==='number')vals.push(t.scores[s]);});
+    if(!vals.length)return{subject:s,count:0,weak:false};
+    const latest=vals[vals.length-1];
+    const prev=vals.length>=2?vals[vals.length-2]:null;
+    return{subject:s,count:vals.length,latest,
+      average:Math.round(vals.reduce((a,v)=>a+v,0)/vals.length*10)/10,
+      delta:prev===null?null:latest-prev,weak:false};
+  });
+  const withData=stats.filter(s=>s.count>0);
+  if(withData.length>=3){
+    withData.slice().sort((a,b)=>a.average-b.average).slice(0,2)
+      .forEach(s=>{if(s.average<75)s.weak=true;});
+  }
+  return stats;
+}
+function growthNaishinStats(data){
+  const termTotals=GROWTH_SCORE_TERMS.filter(term=>data.naishin[term]).map(term=>{
+    const g=data.naishin[term];
+    const entered=Object.keys(g).length;
+    const total=Object.keys(g).reduce((a,s)=>a+g[s],0);
+    return{term,total,entered,complete:entered===GROWTH_SCORE_SUBJECTS.length};
+  });
+  const subjects=GROWTH_SCORE_SUBJECTS.map(s=>{
+    let latest=null,latestTerm=null;
+    GROWTH_SCORE_TERMS.forEach(term=>{
+      const g=data.naishin[term];
+      if(g&&typeof g[s]==='number'){latest=g[s];latestTerm=term;}
+    });
+    return{subject:s,latest,latestTerm,weak:latest!==null&&latest<=2};
+  });
+  return{termTotals,subjects};
+}
+function growthBarColor(score){return score>=80?'#2b8a3e':(score>=60?'#f08c00':'#e03131');}
+function growthDeltaHtml(delta){
+  if(delta===null||delta===undefined)return'';
+  if(delta>0)return` <span class="gs-up">↑+${delta}</span>`;
+  if(delta<0)return` <span class="gs-down">↓${delta}</span>`;
+  return' <span class="gs-flat">→±0</span>';
+}
+function growthScoresHtml(childId){
+  const data=loadGrowthScores(childId);
+  const link=`<a class="gs-link" href="study/scores.html?child=${childId}">🎯 点数・内申を入力する</a>`;
+  const stats=growthSubjectStats(data);
+  const withData=stats.filter(s=>s.count>0);
+  const ns=growthNaishinStats(data);
+  if(!withData.length&&!ns.termTotals.length){
+    return`<p class="gs-note">まだ点数・内申の入力がありません。テストの点数を入力すると+50コイン、内申を9教科そろえて入力すると学期ごとに+100コイン。苦手な科目もここで見えるようになります。</p>${link}`;
+  }
+  let html='';
+  if(withData.length){
+    const weakNames=withData.filter(s=>s.weak).map(s=>s.subject);
+    if(weakNames.length)html+=`<p class="gs-note">いまの苦手かも：<strong>${growthScoresEsc(weakNames.join('・'))}</strong>（平均点が低めの教科）</p>`;
+    else if(withData.length>=3)html+='<p class="gs-note"><strong>バランスよく取れてるね！</strong>この調子でいこう。</p>';
+    stats.forEach(s=>{
+      if(!s.count)return;
+      html+=`<div class="gs-row"><div class="gs-head"><span class="gs-name">${growthScoresEsc(s.subject)}</span><span class="gs-latest">${s.latest}点</span>${growthDeltaHtml(s.delta)}<span class="gs-sub">平均 ${s.average}点（${s.count}回分）</span>${s.weak?'<span class="gs-weak">苦手かも</span>':''}</div><div class="gs-bar"><div class="gs-fill" style="width:${s.latest}%;background:${growthBarColor(s.latest)}"></div></div></div>`;
+    });
+  }
+  if(ns.termTotals.length){
+    html+='<h3 class="gs-h3">内申点</h3>';
+    ns.termTotals.forEach(t=>{
+      html+=`<p class="gs-note"><strong>${growthScoresEsc(t.term)}</strong>：合計 ${t.total}点${t.complete?'（45点満点）':`（${t.entered}教科入力済み）`}</p>`;
+    });
+    ns.subjects.forEach(s=>{
+      if(s.latest===null)return;
+      const color=s.latest>=4?'#2b8a3e':(s.latest===3?'#f08c00':'#e03131');
+      html+=`<div class="gs-row"><div class="gs-head"><span class="gs-name">${growthScoresEsc(s.subject)}</span><span class="gs-latest">${s.latest}</span><span class="gs-sub">${growthScoresEsc(s.latestTerm)}</span>${s.weak?'<span class="gs-weak">苦手かも</span>':''}</div><div class="gs-bar"><div class="gs-fill" style="width:${s.latest/5*100}%;background:${color}"></div></div></div>`;
+    });
+  }
+  return html+link;
+}
+function renderGrowthScores(){
+  const box=document.querySelector('#growthScores');
+  if(box)box.innerHTML=growthScoresHtml(current);
+}
+// 同期で他端末の入力が届いたら成長タブ表示にも反映する。stepup-sync.js は
+// 同一タブ内で localStorage を直接書き換えるため storage イベントは発火
+// しない（別タブでは発火する）。そのため3秒ごとの点検も併用する。
+let growthScoresLastKey=null,growthScoresLastRaw=null;
+function refreshGrowthScoresIfChanged(){
+  const screen=document.querySelector('#growth');
+  if(!screen||!screen.classList.contains('active'))return false;
+  const key='stepup-scores-'+current;
+  let raw=null;
+  try{raw=localStorage.getItem(key);}catch(e){return false;}
+  if(key===growthScoresLastKey&&raw===growthScoresLastRaw)return false;
+  growthScoresLastKey=key;growthScoresLastRaw=raw;
+  renderGrowthScores();
+  return true;
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('storage',e=>{if(e.key==='stepup-scores-'+current)refreshGrowthScoresIfChanged();});
+  setInterval(refreshGrowthScoresIfChanged,3000);
+  window.GrowthScores={loadGrowthScores,growthSubjectStats,growthNaishinStats,growthScoresHtml,renderGrowthScores,refreshGrowthScoresIfChanged};
+}
+// ==== GROWTH SCORES END ====
 growthBack.onclick=()=>show(mission);
 resetTodayBtn.onclick=()=>{if(confirm('今日のチェックとStep Up記録をリセットしますか？')){localStorage.removeItem(key());render();renderGrowth()}};
 
