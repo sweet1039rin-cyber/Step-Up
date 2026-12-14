@@ -3812,6 +3812,65 @@ function migrateNyushiMissions2026DokosutaTitles(){
 migrateNyushiMissions2026Titles();
 migrateNyushiMissions2026DokosutaTitles();
 seedNyushiMissions2026();
+
+// ============================================================
+// 冬休み課題の自動登録（壱凰のみ）
+// 令和8年度 3年生 冬休み課題（2026-12-14に母親から写真で受領、
+// 転記は goals/step-up-family-study-plan-app/files/
+// winter_chu3_assignments_2026.md）を課題表の1行＝1件で18件登録する。
+// 提出は原則2027-01-07（冬休み明けに学年末テストがあり、
+// その範囲もこの課題に入っている）。
+// 技術のちらし作りは提出日が課題表で空欄のため、期限2027-01-07で
+// 仮置きし、メモに「提出日は要確認」と明記する。
+// 実行済みかどうかは localStorage のフラグキーで管理し、
+// 同じタイトルの課題が既にある場合は、その項目は入れない。
+// ============================================================
+const WINTER_2026_IORI_SEED_FLAG_KEY='stepup-seeded-winter2026-iori';
+const WINTER_2026_IORI_SEED_ITEMS=[
+ {subject:'国語',title:'冬休み課題：国語 スタディ㉗〜㉚ P54〜61',material:'スタディ',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:8},
+ {subject:'国語',title:'冬休み課題：国語 新研究 即効チェック①〜⑥ P160〜165',material:'新研究',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:6},
+ {subject:'国語',title:'冬休み課題：国語 毎日続ける10問漢字 P34〜39',material:'毎日続ける10問漢字',scope:'',deadline:'2027-01-07',note:'1/7提出。係がまとめて職員室前ロッカー上へ',progressType:'numeric',total:6},
+ {subject:'国語',title:'冬休み課題：国語 国語の学習 P126〜146',material:'国語の学習',scope:'',deadline:'2027-01-07',note:'1/7提出。係がまとめて職員室前ロッカー上へ',progressType:'numeric',total:21},
+ {subject:'社会',title:'冬休み課題：社会 スタディ㉘ P56,57',material:'スタディ',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:2},
+ {subject:'社会',title:'冬休み課題：社会 新研究 即効チェック①〜④ P166〜173',material:'新研究',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:8},
+ {subject:'社会',title:'冬休み課題：社会 公民の学習 本誌P50〜61・ノートP26〜31',material:'公民の学習',scope:'本誌P50〜61、ノートP26〜31',deadline:'2027-01-07',note:'1/7提出。ノートで係が集めて教科担当へ',progressType:'numeric',total:18},
+ {subject:'数学',title:'冬休み課題：数学 数友 P100〜121',material:'数友',scope:'',deadline:'2027-01-07',note:'1/7提出。係が集めて教科担当へ',progressType:'numeric',total:22},
+ {subject:'数学',title:'冬休み課題：数学 新研究 ㉔〜㉗ P124〜143',material:'新研究',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:20},
+ {subject:'理科',title:'冬休み課題：理科 スタディ㉗㉘ P54〜57',material:'スタディ',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:4},
+ {subject:'理科',title:'冬休み課題：理科 新研究 即効チェック①〜⑥ P166〜177',material:'新研究',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:12},
+ {subject:'理科',title:'冬休み課題：理科 評価プリント⑩',material:'評価プリント',scope:'',deadline:'2027-01-07',note:'1/7提出。係が集めて教科担当へ',progressType:'check'},
+ {subject:'英語',title:'冬休み課題：英語 ジョイフルワーク P84〜99',material:'ジョイフルワーク',scope:'',deadline:'2027-01-07',note:'1/7提出。係が集めて教科担当へ',progressType:'numeric',total:16},
+ {subject:'英語',title:'冬休み課題：英語 スタディ㉗〜㉚ P54〜61',material:'スタディ',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:8},
+ {subject:'英語',title:'冬休み課題：英語 新研究 即効チェック①〜⑥ P160〜165',material:'新研究',scope:'',deadline:'2027-01-07',note:'1/7提出。担任へ',progressType:'numeric',total:6},
+ {subject:'音楽',title:'冬休み課題：音楽 「能」についてレポートA4一枚',material:'レポート用紙',scope:'A4一枚',deadline:'2027-01-07',note:'1/7提出。係が集めて教科担当へ',progressType:'check'},
+ {subject:'音楽',title:'冬休み課題：音楽 アルトリコーダー「ふるさと」練習',material:'アルトリコーダー',scope:'テスト有り',deadline:'2027-01-07',note:'テスト有り',progressType:'check'},
+ {subject:'技術',title:'冬休み課題：技術 ちらし作り',material:'skymenu',scope:'詳細はskymenuの発表ノートを参照',deadline:'2027-01-07',note:'提出日は要確認（課題表では空欄。期限は仮置き）',progressType:'check'}
+];
+function seedWinter2026Iori(){
+ try{
+  if(localStorage.getItem(WINTER_2026_IORI_SEED_FLAG_KEY))return;
+  const now=new Date().toISOString();
+  const childId='iori';
+  const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
+  const customs=getCustomAssignments(childId);
+  WINTER_2026_IORI_SEED_ITEMS.forEach((def,index)=>{
+   if(existingTitles.has(def.title))return;
+   const entry={
+    id:`iori-custom-winter2026-${index+1}`,subject:def.subject,title:def.title,scope:def.scope,
+    deadline:def.deadline,category:'',status:'not-started',done:false,
+    progress:'',remaining:'',note:def.note,progressType:def.progressType,source:'winter2026-iori-seed',
+    material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
+    updatedAt:now,createdAt:now
+   };
+   if(def.progressType==='numeric'){entry.current=0;entry.total=def.total;entry.unit='ページ'}
+   customs.push(entry);
+   existingTitles.add(def.title);
+  });
+  saveCustomAssignments(childId,customs);
+  localStorage.setItem(WINTER_2026_IORI_SEED_FLAG_KEY,'true');
+ }catch(e){console.error('冬休み課題の自動登録に失敗しました',e)}
+}
+seedWinter2026Iori();
 function openAssignments(){assignmentForm.classList.add('hidden');materialForm.classList.add('hidden');renderAssignments();populateAssignmentMaterialList();renderMaterials();show(assignmentsScreen)}
 // 既存教材(教材ページのdefaultMaterials+保存済み教材)から候補一覧を作る。一覧にない場合は自由入力可。
 function populateAssignmentMaterialList(){
