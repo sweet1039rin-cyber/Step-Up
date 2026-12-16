@@ -3876,10 +3876,111 @@ function winterAssignmentsHtml(list){
  const winter=sortWinterAssignments(list.filter(isWinterAssignment));
  if(!winter.length)return'';
  const doneCount=winter.filter(a=>a.done).length;
- const pct=Math.round(doneCount/winter.length*100);
  const rows=winter.map(item=>renderDeadlineCard(item,deadlineInfo(item.deadline,item.done))).join('');
- return `<div class="deadline-group winter-group"><h3 class="deadline-group-title winter-title">❄️ 冬休み課題 <span class="winter-count">${doneCount}/${winter.length}件 完了</span></h3>`
-  +`<div class="winter-bar"><i style="width:${pct}%"></i></div>${rows}</div>`;
+ return `<div class="deadline-group winter-group"><h3 class="deadline-group-title winter-title">❄️ 冬休み課題 <span class="winter-count">${doneCount}/${winter.length}件 完了</span></h3>${rows}</div>`;
+}
+// ============================================================
+// update90: 課題ページ上部「進み具合」パネル
+// 冬休み課題の全体バー・教科別バー・今日のおすすめ3件をひと目で。
+// 長男は入試ミッション（今日までの分）・どこスタ記録日数・
+// 3回チャレンジ達成ページも、次男はウインタースクールの進み具合も出す。
+// 既存データだけを使い、新しい記録の仕組みは作らない。
+// 冬セクション側のバーは重複するので外し、見出しの件数だけ残す。
+// ============================================================
+function progressPct(done,total){return total>0?Math.round(done/total*100):0}
+function assignmentProgressStats(list,childId,todayKey){
+ const winter=(list||[]).filter(isWinterAssignment);
+ const winterDone=winter.filter(a=>a.done).length;
+ const bySubject={};
+ winter.forEach(a=>{
+  const s=a.subject||'その他';
+  if(!bySubject[s])bySubject[s]={subject:s,done:0,total:0};
+  bySubject[s].total++;
+  if(a.done)bySubject[s].done++;
+ });
+ const subjects=Object.values(bySubject).sort((x,y)=>
+  ((WINTER_SUBJECT_ORDER[x.subject]||11)-(WINTER_SUBJECT_ORDER[y.subject]||11))
+  ||x.subject.localeCompare(y.subject,'ja'))
+  .map(s=>({...s,pct:progressPct(s.done,s.total)}));
+ // おすすめ: 未完了の冬課題＋（長男）期限が今日までの入試ミッション。
+ // 期限が近い順 → 教科順。完了は出さない。
+ const pool=winter.filter(a=>!a.done);
+ if(childId==='iori'){
+  (list||[]).filter(a=>!a.done&&String(a.title||'').startsWith('入試ミッション：')
+   &&a.deadline&&a.deadline<=todayKey).forEach(a=>pool.push(a));
+ }
+ const recommend=sortWinterAssignments(pool).slice(0,3);
+ const stats={
+  winter:{done:winterDone,total:winter.length,
+   remain:winter.length-winterDone,pct:progressPct(winterDone,winter.length)},
+  subjects,recommend
+ };
+ if(childId==='iori'){
+  const missions=(list||[]).filter(a=>String(a.title||'').startsWith('入試ミッション：'));
+  const due=missions.filter(a=>a.deadline&&a.deadline<=todayKey);
+  const dueDone=due.filter(a=>a.done).length;
+  stats.mission={done:dueDone,total:due.length,pct:progressPct(dueDone,due.length),
+   allTotal:missions.length};
+ }else{
+  const ws=winter.filter(a=>String(a.title||'').includes('ウインタースクール'));
+  const wsDone=ws.filter(a=>a.done).length;
+  stats.winterSchool={done:wsDone,total:ws.length,pct:progressPct(wsDone,ws.length)};
+ }
+ return stats;
+}
+function progressBarRowHtml(label,done,total,sub){
+ const pct=progressPct(done,total);
+ return `<div class="prog-row"><div class="prog-row-head"><span>${label}</span>`
+  +`<strong>${done}/${total}件</strong></div>`
+  +`<div class="prog-bar"><i style="width:${pct}%"></i></div>`
+  +(sub?`<p class="prog-sub">${sub}</p>`:'')+`</div>`;
+}
+function assignmentProgressPanelHtml(list){
+ const st=assignmentProgressStats(list,current,PLAN_DATE);
+ if(!st.winter.total&&!(st.mission&&st.mission.allTotal))return'';
+ let head='';
+ if(st.winter.total){
+  head=`<div class="prog-head"><span class="prog-label">❄️ 冬休み課題の進み具合</span>`
+   +`<strong class="prog-big">${st.winter.done}/${st.winter.total}件</strong></div>`
+   +`<div class="prog-bar prog-bar-big"><i style="width:${st.winter.pct}%"></i></div>`
+   +`<p class="prog-sub">${st.winter.remain>0
+     ?`あと${st.winter.remain}件。<br>少しずつ進めていこう。`
+     :'全部できたね。<br>すごい！'}</p>`;
+ }
+ let extra='';
+ if(current==='iori'&&st.mission&&st.mission.allTotal){
+  let dokoDays=0;
+  try{const d=JSON.parse(localStorage.getItem('stepup-dokosuta-iori')||'[]');
+   if(Array.isArray(d))dokoDays=new Set(d).size;}catch(e){}
+  let rounds=0;
+  try{rounds=hq2RoundsStats('iori').achievedPages||0;}catch(e){}
+  extra=progressBarRowHtml('🎓 入試ミッション（今日までの分）',
+    st.mission.done,st.mission.total,
+    `どこスタ記録 <strong>${dokoDays}日</strong>　🔁 3回チャレンジ達成 <strong>${rounds}ページ</strong>`);
+ }else if(current==='sakuya'&&st.winterSchool&&st.winterSchool.total){
+  extra=progressBarRowHtml('🏫 ウインタースクール（課題テスト範囲）',
+    st.winterSchool.done,st.winterSchool.total,
+    '課題テストは1/7・8。<br>ここが進むと安心だね。');
+ }
+ const subjectRows=st.subjects.length
+  ?`<div class="prog-subjects"><span class="prog-label">教科別の進み具合</span>`
+   +st.subjects.map(s=>`<div class="prog-subject-row"><span class="prog-subject-name">${escapeHtml(s.subject)}</span>`
+    +`<span class="prog-bar prog-bar-mini"><i style="width:${s.pct}%"></i></span>`
+    +`<strong>${s.done}/${s.total}件</strong></div>`).join('')+`</div>`:'';
+ const recRows=st.recommend.length
+  ?`<div class="prog-recommend"><span class="prog-label">⭐ 今日やるならこれ</span>`
+   +st.recommend.map(item=>{
+     const inPlan=isAssignmentInTodayPlan(item.id);
+     const dl=parseDeadlineDateOnly(item.deadline);
+     const dlLabel=dl?`${dl.getMonth()+1}/${dl.getDate()}まで`:'';
+     return `<div class="prog-rec-row"><div class="prog-rec-main">`
+      +`<span class="prog-rec-title">${escapeHtml(item.title)}</span>`
+      +(dlLabel?`<small>${dlLabel}</small>`:'')+`</div>`
+      +(inPlan?`<span class="prog-rec-done">計画に入っているよ ✓</span>`
+        :`<button type="button" class="prog-rec-btn" data-progress-add-plan="${escapeHtml(String(item.id))}">今日の計画に入れる</button>`)
+      +`</div>`;
+    }).join('')+`</div>`:'';
+ return `<section class="prog-panel" aria-label="進み具合">${head}${extra}${subjectRows}${recRows}</section>`;
 }
 function renderAssignments(){
  assignmentPerson.textContent=(data[current]?.name||'')+' / 提出期限';
@@ -3908,7 +4009,7 @@ function renderAssignments(){
  if(!list.length){
   assignmentList.innerHTML='<div class="empty-state">提出物はまだ登録されていません。<br>学校から課題が出たら、「提出物を追加」から登録しましょう。</div>';
  }else{
-  assignmentList.innerHTML=winterAssignmentsHtml(list)+DEADLINE_GROUP_ORDER.filter(cat=>groups[cat].length).map(cat=>{
+  assignmentList.innerHTML=assignmentProgressPanelHtml(list)+winterAssignmentsHtml(list)+DEADLINE_GROUP_ORDER.filter(cat=>groups[cat].length).map(cat=>{
    const rows=groups[cat].map(({item,info})=>renderDeadlineCard(item,info)).join('');
    return `<div class="deadline-group"><h3 class="deadline-group-title">${DEADLINE_CATEGORY_LABELS[cat]}</h3>${rows}</div>`;
   }).join('');
@@ -4011,6 +4112,13 @@ function wireDeadlineCardEvents(){
   };
  });
  // Sprint 66: 「今日の計画へ追加」ボタン(確認フォームの開閉)
+ document.querySelectorAll('[data-progress-add-plan]').forEach(btn=>{
+  btn.onclick=()=>{
+   const item=ProgressEngine.getAll(current).find(x=>String(x.id)===btn.dataset.progressAddPlan);
+   if(item)addAssignmentToTodayPlan(item.id,item.title,'19:00',30);
+   renderAssignments();
+  };
+ });
  document.querySelectorAll('[data-open-add-to-plan]').forEach(btn=>{
   btn.onclick=()=>{
    const form=document.querySelector(`#addToPlan-${CSS.escape(btn.dataset.openAddToPlan)}`);

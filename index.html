@@ -325,6 +325,47 @@
 .winter-bar{height:10px;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0 12px}
 .winter-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#2563eb);transition:width .4s ease}
 
+
+/* update90: 課題ページ「進み具合」パネル。既定=長男（黒×赤＋金）、.sakuya-theme=次男（青×ターコイズ＋黄色） */
+.prog-panel{border-radius:18px;padding:18px 16px;margin:14px 0 18px;
+ background:linear-gradient(165deg,var(--champion-charcoal,#18181c) 0%,var(--champion-black,#0d0d0d) 65%);
+ border:1px solid rgba(255,255,255,.14);border-left:6px solid var(--champion-red,#e60012);color:#fff}
+#assignments.sakuya-theme .prog-panel{
+ background:linear-gradient(150deg,#083b8a 0%,#0b5ed7 48%,#00a8c5 80%,#12c2a0 100%);
+ border-color:rgba(255,255,255,.25);border-left:6px solid #ffd93b}
+.prog-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.prog-label{font-weight:900;font-size:1rem;letter-spacing:.02em}
+.prog-big{font-size:2rem;font-weight:900;white-space:nowrap;color:#f5c542}
+#assignments.sakuya-theme .prog-big{color:#ffd93b}
+.prog-bar{display:block;height:12px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+.prog-bar i{display:block;height:100%;border-radius:999px;transition:width .4s ease;
+ background:linear-gradient(90deg,var(--champion-red,#e60012),#f5c542)}
+#assignments.sakuya-theme .prog-bar i{background:linear-gradient(90deg,#ffd93b,#ff8a3c)}
+.prog-bar-big{height:18px;margin:8px 0 6px}
+.prog-sub{margin:4px 0 0;line-height:1.6;font-weight:700;opacity:.92}
+.prog-sub strong{font-size:1.15rem;white-space:nowrap}
+.prog-row{margin-top:16px}
+.prog-row-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.prog-row-head strong{font-size:1.35rem;font-weight:900;white-space:nowrap}
+.prog-subjects,.prog-recommend{margin-top:18px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.35)}
+.prog-subject-row{display:flex;align-items:center;gap:10px;margin-top:9px}
+.prog-subject-name{flex:0 0 5.2em;font-weight:800}
+.prog-bar-mini{flex:1;height:10px}
+.prog-subject-row strong{white-space:nowrap;font-weight:900}
+.prog-rec-row{display:flex;align-items:center;gap:10px;margin-top:10px;
+ background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.prog-rec-main{flex:1;min-width:0}
+.prog-rec-title{display:block;font-weight:800;line-height:1.45}
+.prog-rec-main small{opacity:.85;font-weight:700}
+.prog-rec-btn{flex:0 0 auto;border:0;border-radius:999px;padding:10px 14px;cursor:pointer;
+ font-weight:900;color:#fff;background:linear-gradient(135deg,var(--champion-red,#e60012),var(--champion-red-dark,#a1000c));
+ box-shadow:0 6px 16px rgba(230,0,18,.35)}
+#assignments.sakuya-theme .prog-rec-btn{color:#083b8a;background:linear-gradient(135deg,#ffd93b,#ffb03a);
+ box-shadow:0 6px 16px rgba(255,176,58,.4)}
+.prog-rec-btn:active{transform:scale(.97)}
+.prog-rec-done{flex:0 0 auto;font-weight:900;color:#f5c542;white-space:nowrap}
+#assignments.sakuya-theme .prog-rec-done{color:#ffd93b}
+
 /* 下タブ6項目（update89）。styles.css を触らずここで完結させる */
 .screen>nav{display:flex}
 .screen>nav button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px}
@@ -829,7 +870,7 @@
 <script src="data/teacherComments.js?v=1"></script>
  <script type="module" src="firebase-config.js"></script>
  <script type="module" src="firebase-sync.js?v=93"></script>
-<script src="app.js?v=137"></script>
+<script src="app.js?v=138"></script>
 <script src="stepup-sync.js?v=2"></script>
  <script type="module" src="login.js"></script>
 </body>
