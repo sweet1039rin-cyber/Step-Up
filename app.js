@@ -1188,7 +1188,7 @@ function renderFinalsDoneToday(){
    box.className='finals-done-today';
    anchor.insertAdjacentElement('afterend',box);
   }
-  box.innerHTML=`<h3>📚 今日の期末テスト対策</h3><div class="finals-done-chips">${list.map(s=>`<span class="finals-done-chip">✓ 完了 ${escapeHtml(s)}</span>`).join('')}</div>`;
+  box.innerHTML=`<h3>📚 今日のテスト対策</h3><div class="finals-done-chips">${list.map(s=>`<span class="finals-done-chip">✓ 完了 ${escapeHtml(s)}</span>`).join('')}</div>`;
  }catch(e){/* 表示だけの機能のため、失敗しても既存の描画は止めない */}
 }
 // Sprint 44: さくや専用「今日の計画」の自動連動。
@@ -2425,7 +2425,7 @@ function defaultLinks(childId){
    {name:'NotebookLM 英語',url:nb.english},
    {name:'NotebookLM 数学',url:nb.math},
    {name:'NotebookLM 理科',url:nb.science},
-   {name:'📚 期末テスト対策',url:'study/sakuya.html'}
+   {name:'📚 1月の実力テスト対策',url:'study/sakuya.html'}
   ];
  }
  // 壱凰の勉強ページは入試対策が主役になったため、入口の名前も実態に合わせる（update58）
@@ -2436,14 +2436,18 @@ function migrateIoriStudyLinkName(childId,list){
  // 「📚 期末テスト対策」（study/iori.html へのリンク）だけを新名に書き換える。
  // 本人が自分で付けた別の名前や、朔埜側のリンクは上書きしない。
  // リンク自体が無い（✕で消した）場合は復活させない。
- if(childId!=='iori'||!Array.isArray(list))return false;
+ if(!Array.isArray(list))return false;
  let changed=false;
  list.forEach(link=>{
   if(!link||typeof link!=='object')return;
   const url=String(link.url||'').trim().replace(/^\.\//,'');
   const name=String(link.name||'').trim().replace(/\s+/g,'');
-  if((url==='study/iori.html'||url.endsWith('/study/iori.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策')){
+  if(childId==='iori'&&(url==='study/iori.html'||url.endsWith('/study/iori.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策')){
    link.name='🎓 入試対策・勉強ページ';
+   changed=true;
+  }
+  if(childId==='sakuya'&&(url==='study/sakuya.html'||url.endsWith('/study/sakuya.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策')){
+   link.name='📚 1月の実力テスト対策';
    changed=true;
   }
  });
@@ -3355,20 +3359,24 @@ function hq2SortListHtml(childId,today){
   }).join('');
   return`<p class="hq2-note">問題の順番は、<br>自分で決めていいよ。</p>${rows}`;
 }
+let hq2RoundsOpen=false;
 function hq2RoundsHtml(childId){
   const st=hq2RoundsStats(childId);
   if(!st.pages.length){
     return`<div class="hq2-rounds"><span class="hq-card-label">🔁 3回チャレンジ</span>`
       +`<p class="hq2-note">一問一答を1周すると、<br>ここに丸が増えていくよ。</p></div>`;
   }
-  const rows=st.pages.slice(0,8).map(p=>{
+  const rows=hq2RoundsOpen?st.pages.map(p=>{
     const dots=[1,2,3].map(i=>`<span class="hq2-round-dot${p.count>=i?' filled':''}"></span>`).join('');
     return`<div class="hq2-round-row"><a class="hq2-round-page" href="study/${hqEsc(p.page)}.html">${hqEsc(hq2PageLabel(p.page))} ›</a>`
       +`<span class="hq2-round-dots">${dots}</span><span>${p.count}回</span></div>`;
-  }).join('');
+  }).join(''):'';
   return`<div class="hq2-rounds"><span class="hq-card-label">🔁 3回チャレンジ</span>`
     +`<p class="hq2-rounds-sum">3回できたページ <strong>${st.achievedPages}ページ</strong>`
-    +`　全部で <strong>${st.totalRounds}回</strong> 挑戦したよ。</p>${rows}</div>`;
+    +`　全部で <strong>${st.totalRounds}回</strong> 挑戦したよ。</p>`
+    +`<button type="button" class="hq2-mini-btn" data-hq2="rounds-toggle">`
+    +(hq2RoundsOpen?'閉じる':`できたページを見る（${st.pages.length}ページ）`)
+    +`</button>${rows}</div>`;
 }
 function hq2GoalCardHtml(childId,today){
   return hq2GoalHeadHtml(childId,today)
@@ -3555,6 +3563,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
     const btn=e.target&&e.target.closest?e.target.closest('[data-hq2]'):null;
     if(!btn)return;
     const action=btn.getAttribute('data-hq2');
+    if(action==='rounds-toggle'){hq2RoundsOpen=!hq2RoundsOpen;renderHomeQuest();}
     if(action==='cheer-close'){hq2DismissCheer(current,btn.getAttribute('data-id'));renderHomeQuest();}
     else if(action==='cheer-open')hq2OpenCheerModal();
     else if(action==='cheer-child'){hq2CheerDraft.child=btn.getAttribute('data-v');hq2RenderCheerModal();}
