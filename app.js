@@ -62,10 +62,84 @@ const assignmentProgressKey=id=>`stepup-assignment-progress-${id}`;
 const nextPlanKey=id=>`stepup-next-plan-${id}`;
 const assignmentStatusLabels={completed:'完了済み','in-progress':'進行中','not-started':'未着手'};
 
+
+// ============================================================
+// update85: 朔埜の夏休み初期データの片付け
+// 夏休みの初期データ（サマースクール／国語ワーク／理科ワーク／数学ワーク、
+// 期限2026-08-31）が課題ページ・教材リストに残っていたため取り除く。
+// 対象は初期データと特定できるものだけに限定する:
+//  - canonical id（sakuya-summer-math / sakuya-japanese）
+//  - 初期データの id（6202〜6205、その移行カスタム sakuya-custom-legacy1-6202〜6205）
+//  - 名前が一致し、期限が2026-08-31のもの
+//  - canonical（data/children.js 由来）で名前が一致し、期限が無いもの
+// 本人が自分で追加した同名課題（期限が違う・カスタムで期限なし）は消さない。
+// 冬休み課題（期限2027-01月）や壱凰側には一切触れない。
+// 同期で古いデータが戻ってきても、読み取り時のフィルタで表示から消え、
+// 起動時の物理削除（下記）でも毎回取り除く（冪等）。
+// ============================================================
+const SAKUYA_SUMMER_LEFTOVER_NAMES=['サマースクール','国語ワーク','理科ワーク','数学ワーク'];
+const SAKUYA_SUMMER_CANONICAL_IDS=new Set(['sakuya-summer-math','sakuya-japanese']);
+const SAKUYA_SUMMER_LEFTOVER_IDS=new Set([
+ '6202','6203','6204','6205',
+ 'sakuya-custom-legacy1-6202','sakuya-custom-legacy1-6203',
+ 'sakuya-custom-legacy1-6204','sakuya-custom-legacy1-6205'
+]);
+function isSakuyaSummerLeftover(item,opts){
+ if(!item||typeof item!=='object')return false;
+ const id=String(item.id==null?'':item.id);
+ if(SAKUYA_SUMMER_CANONICAL_IDS.has(id))return true;
+ const title=String(item.title||item.name||'').trim();
+ if(!SAKUYA_SUMMER_LEFTOVER_NAMES.includes(title))return false;
+ if(SAKUYA_SUMMER_LEFTOVER_IDS.has(id))return true;
+ if(item.deadline==='2026-08-31')return true;
+ if(opts&&opts.canonical&&!item.deadline)return true;
+ if(opts&&opts.summerSource)return true;
+ return false;
+}
+function isSakuyaSummerMaterial(item){
+ // 教材の初期データは id が sakuya-material-0〜3。本人が追加した教材は
+ // Date.now() の id になるため、id＋名前の両方が初期データと一致するものだけ消す。
+ if(!item||typeof item!=='object')return false;
+ const initialIds=['sakuya-material-0','sakuya-material-1','sakuya-material-2','sakuya-material-3'];
+ return initialIds.includes(String(item.id))&&SAKUYA_SUMMER_LEFTOVER_NAMES.includes(String(item.name||'').trim());
+}
+function cleanupSakuyaSummerLeftovers(){
+ try{
+  const cleanList=(key,predicate)=>{
+   const raw=localStorage.getItem(key);
+   if(raw==null)return;
+   let list;try{list=JSON.parse(raw)}catch(e){return}
+   if(!Array.isArray(list))return;
+   const next=list.filter(it=>!predicate(it));
+   if(next.length!==list.length)localStorage.setItem(key,JSON.stringify(next));
+  };
+  cleanList('stepup-assignment-custom-sakuya',it=>isSakuyaSummerLeftover(it));
+  cleanList('stepup-assignments-sakuya',it=>isSakuyaSummerLeftover(it));
+  cleanList('stepup-summer-assignments-sakuya',it=>isSakuyaSummerLeftover(it,{summerSource:true}));
+  cleanList('stepup-materials-sakuya',isSakuyaSummerMaterial);
+  const progressKey=assignmentProgressKey('sakuya');
+  const rawProgress=localStorage.getItem(progressKey);
+  if(rawProgress!=null){
+   let states;try{states=JSON.parse(rawProgress)}catch(e){states=null}
+   if(states&&typeof states==='object'&&!Array.isArray(states)){
+    let changed=false;
+    Object.keys(states).forEach(id=>{
+     const st=states[id]||{};
+     if(isSakuyaSummerLeftover({id,title:st.title,deadline:st.deadline},{canonical:true})){delete states[id];changed=true}
+    });
+    if(changed)localStorage.setItem(progressKey,JSON.stringify(states));
+   }
+  }
+ }catch(e){console.error('朔埜の夏休み初期データの片付けに失敗しました',e)}
+}
+cleanupSakuyaSummerLeftovers();
+
 function assignmentItems(id=current){
  const source=assignmentData?.[id]?.items||[];
  const saved=JSON.parse(localStorage.getItem(assignmentProgressKey(id))||'{}');
- return source.map(item=>({...item,...(saved[item.id]||{})}));
+ const items=source.map(item=>({...item,...(saved[item.id]||{})}));
+ // update85: 朔埜の夏休み初期データは canonical 側でも表示・計画から外す
+ return id==='sakuya'?items.filter(item=>!isSakuyaSummerLeftover(item,{canonical:true})):items;
 }
 function saveAssignmentItems(id,items){
  const prev=JSON.parse(localStorage.getItem(assignmentProgressKey(id))||'{}');
@@ -395,6 +469,7 @@ function migrateProgressIfNeeded(id){
  try{
   const legacy1=JSON.parse(localStorage.getItem('stepup-assignments-'+id)||'[]');
   legacy1.forEach(entry=>{
+   if(id==='sakuya'&&isSakuyaSummerLeftover({id:entry.id,name:entry.name,deadline:entry.deadline}))return;
    const total=Number(entry.total)||null,cur=Number(entry.current)||0;
    const status=total&&cur>=total?'completed':(cur>0?'in-progress':'not-started');
    const canonicalId=resolveCanonicalIdByTitle(id,entry.name);
@@ -410,6 +485,7 @@ function migrateProgressIfNeeded(id){
   try{
    const legacy3=JSON.parse(localStorage.getItem('stepup-summer-assignments-sakuya')||'[]');
    legacy3.forEach(entry=>{
+    if(isSakuyaSummerLeftover({id:entry.id,name:entry.name,deadline:entry.deadline},{summerSource:true}))return;
     const status=entry.done?'completed':(entry.progress&&entry.progress.trim()?'in-progress':'not-started');
     const canonicalId=resolveCanonicalIdByTitle('sakuya',entry.name);
     const patch={status,progress:entry.progress,deadline:entry.deadline,subject:entry.subject,scope:entry.scope};
@@ -497,9 +573,11 @@ const ProgressEngine={
    current:c.current!=null?c.current:null,total:c.total!=null?c.total:null,
    deadline:c.deadline||null,updatedAt:c.updatedAt||null,
    note:c.note||'',progressType:c.progressType||null,unit:c.unit||null,
-   completedAt:c.completedAt||null,scope:c.scope||'',isCustom:true
+   completedAt:c.completedAt||null,scope:c.scope||'',source:c.source||'',isCustom:true
   }));
-  return canonical.concat(customs);
+  const all=canonical.concat(customs);
+  // update85: 同期で戻ってきた夏休み初期データも表示・集計から外す
+  return id==='sakuya'?all.filter(it=>!isSakuyaSummerLeftover(it)):all;
  },
  updateItem(id,itemId,patch){
   if(String(itemId).includes('-custom-')){
@@ -2292,18 +2370,13 @@ const defaultMaterials={
   {name:'歴史の学習',subject:'社会',priority:'review',note:'1・2年の復習',current:12,total:80,todayFrom:12,todayTo:18},
   {name:'ジョイフルワーク',subject:'英語',priority:'school',note:'学校の宿題',current:8,total:60,todayFrom:8,todayTo:14}
  ],
- sakuya:[
-  {name:'サマースクール',subject:'その他',priority:'urgent',note:'丸付け',current:18,total:40,todayFrom:18,todayTo:22},
-  {name:'国語ワーク',subject:'国語',priority:'school',note:'3ページ',current:10,total:60,todayFrom:10,todayTo:13},
-  {name:'理科ワーク',subject:'理科',priority:'school',note:'10ページ',current:15,total:70,todayFrom:15,todayTo:25},
-  {name:'数学ワーク',subject:'数学',priority:'review',note:'3ページ',current:9,total:60,todayFrom:9,todayTo:12}
- ]
+ sakuya:[] // update85: 夏休み初期データは片付け済み。新規端末でも復活させない
 };
 let materialFilter='all';
 function materialKey(){return 'stepup-materials-'+current}
 function getMaterials(){
  const saved=JSON.parse(localStorage.getItem(materialKey())||'null');
- if(saved)return saved;
+ if(saved)return current==='sakuya'&&Array.isArray(saved)?saved.filter(x=>!isSakuyaSummerMaterial(x)):saved;
  // Sprint 49: 初回はDate.now()ベースの不安定なIDで生成せず、
  // 生成した時点で即座に保存し、以降は同じ安定したIDを使い続ける。
  // （これにより「描画時のID」と「クリック時に再取得したID」が一致するようになる）
@@ -2349,7 +2422,7 @@ const notebookLinks = {
 };
 // 子どもの内部キー → 対応する教材の内部キー・表示名
 const NOTEBOOK_MATERIAL_BY_CHILD={
- sakuya:{materialId:'summerSchool',materialLabel:'サマースクール'},
+ sakuya:{materialId:'summerSchool',materialLabel:'NotebookLM'}, // update85: 夏の教材名は表示しない（リンク自体は実力テスト総復習にも使えるため残す）
  iori:{materialId:'shinKenkyu',materialLabel:'新研究'}
 };
 // 教科の内部キー → 表示名・アイコン(表示名と内部キーを混同しないよう分離)
@@ -2383,7 +2456,7 @@ function renderNotebookSection(){
  const subEl=document.querySelector('#notebookSub');
  const buttonsEl=document.querySelector('#notebookButtons');
  if(!sectionEl||!subEl||!buttonsEl)return;
- // 今回は朔埜のサマースクールのみ完成のため、朔埜選択時だけセクションを表示する。
+ // 朔埜のNotebookLMのみ登録済みのため、朔埜選択時だけセクションを表示する。
  // 壱凰選択時はセクション自体を非表示にする(準備中表示も出さない)。
  // notebookLinksのiori.shinKenkyu構造自体は将来用にそのまま残す。
  if(current!=='sakuya'){
@@ -3717,12 +3790,7 @@ const defaultAssignments={
   {id:6104,name:'英語 新研究',deadline:'2026-08-31',current:26,total:160,category:'学校の宿題'},
   {id:6105,name:'ジョイフルワーク',deadline:'2026-08-31',current:8,total:60,category:'学校の宿題'}
  ],
- sakuya:[
-  {id:6202,name:'サマースクール',deadline:'2026-08-31',current:18,total:40,category:'学校の宿題'},
-  {id:6203,name:'国語ワーク',deadline:'2026-08-31',current:10,total:60,category:'学校の宿題'},
-  {id:6204,name:'理科ワーク',deadline:'2026-08-31',current:15,total:70,category:'学校の宿題'},
-  {id:6205,name:'数学ワーク',deadline:'2026-08-31',current:9,total:60,category:'苦手単元'}
- ]
+ sakuya:[] // update85: 夏休み初期データは片付け済み
 };
 function assignmentKey(){return 'stepup-assignments-'+current}
 function getAssignments(){return getAssignmentsForChild(current)}
@@ -3741,13 +3809,51 @@ function dailyTarget(a){return Math.max(0,Math.ceil((Number(a.total)-Number(a.cu
 // Sprint 23: 提出期限ページ本体。壱凰・朔埜とも同じ関数で描画し、
 // ProgressEngine.getAll()だけをデータ源にする(別データを作らない)。
 let pendingDeadlineChecks={}; // {assignmentId: true/false} 「変更を保存」を押すまでは確定しない
+
+// ============================================================
+// update85: 冬休み課題を見やすく並べる
+// 課題ページの最上部に「❄️ 冬休み課題」のまとまりを置き、
+// 提出日が早い順 → 同じ日は教科順 → 完了したものは最後、で並べる。
+// 判定: source==='winter2026-seed'（次男12件・長男18件のシード）／
+// タイトルが「冬休み課題：」で始まる／「ウインタースクール」を含む。
+// 通常リストとは重複表示しない。カードは既存 renderDeadlineCard を再利用。
+// ============================================================
+const WINTER_SUBJECT_ORDER={'国語':1,'数学':2,'英語':3,'理科':4,'社会':5,'音楽':6,'美術':7,'保健体育':8,'保体':8,'技術・家庭':9,'技家':9,'技術':9,'家庭科':9,'総合':10};
+function isWinterAssignment(item){
+ if(!item)return false;
+ if(item.source==='winter2026-seed')return true;
+ const title=String(item.title||'');
+ return title.startsWith('冬休み課題：')||title.includes('ウインタースクール');
+}
+function sortWinterAssignments(list){
+ return list.slice().sort((a,b)=>{
+  if(!!a.done!==!!b.done)return a.done?1:-1; // 完了は最後
+  const da=parseDeadlineDateOnly(a.deadline),db=parseDeadlineDateOnly(b.deadline);
+  if(da&&db&&da-db!==0)return da-db;
+  if(da&&!db)return -1;
+  if(!da&&db)return 1;
+  const ra=WINTER_SUBJECT_ORDER[a.subject]||11,rb=WINTER_SUBJECT_ORDER[b.subject]||11;
+  if(ra!==rb)return ra-rb;
+  return String(a.title||'').localeCompare(String(b.title||''),'ja');
+ });
+}
+function winterAssignmentsHtml(list){
+ const winter=sortWinterAssignments(list.filter(isWinterAssignment));
+ if(!winter.length)return'';
+ const doneCount=winter.filter(a=>a.done).length;
+ const pct=Math.round(doneCount/winter.length*100);
+ const rows=winter.map(item=>renderDeadlineCard(item,deadlineInfo(item.deadline,item.done))).join('');
+ return `<div class="deadline-group winter-group"><h3 class="deadline-group-title winter-title">❄️ 冬休み課題 <span class="winter-count">${doneCount}/${winter.length}件 完了</span></h3>`
+  +`<div class="winter-bar"><i style="width:${pct}%"></i></div>${rows}</div>`;
+}
 function renderAssignments(){
  assignmentPerson.textContent=(data[current]?.name||'')+' / 提出期限';
  pendingDeadlineChecks={};
  const list=ProgressEngine.getAll(current);
  const groups={};
  DEADLINE_GROUP_ORDER.forEach(cat=>groups[cat]=[]);
- list.forEach(item=>{
+ // update85: 冬休み課題は上部のまとまりに出し、通常リストとは重複させない
+ list.filter(item=>!isWinterAssignment(item)).forEach(item=>{
   const info=deadlineInfo(item.deadline,item.done);
   groups[info.category].push({item,info});
  });
@@ -3767,7 +3873,7 @@ function renderAssignments(){
  if(!list.length){
   assignmentList.innerHTML='<div class="empty-state">提出物はまだ登録されていません。<br>学校から課題が出たら、「提出物を追加」から登録しましょう。</div>';
  }else{
-  assignmentList.innerHTML=DEADLINE_GROUP_ORDER.filter(cat=>groups[cat].length).map(cat=>{
+  assignmentList.innerHTML=winterAssignmentsHtml(list)+DEADLINE_GROUP_ORDER.filter(cat=>groups[cat].length).map(cat=>{
    const rows=groups[cat].map(({item,info})=>renderDeadlineCard(item,info)).join('');
    return `<div class="deadline-group"><h3 class="deadline-group-title">${DEADLINE_CATEGORY_LABELS[cat]}</h3>${rows}</div>`;
   }).join('');
@@ -5015,7 +5121,7 @@ const oldRenderFamily=renderFamily;
 renderFamily=function(){oldRenderFamily();const a=childSummary('iori'),b=childSummary('sakuya');const am=getMaterialsFor('iori'),bm=getMaterialsFor('sakuya');const ca=getCoachMessage('iori'),cb=getCoachMessage('sakuya');familyInsights.innerHTML=`<article><small>壱凰・今週の積み重ね</small><b>${a.done?3:1}日</b><p>本人の昨日までの積み重ねを表示しています。</p></article><article><small>朔埜・今週の積み重ね</small><b>${b.done?3:1}日</b><p>本人の昨日までの積み重ねを表示しています。</p></article><article><small>今日完了した教材・ミッション</small><b>${am.filter(x=>x.done).length+a.done}件 / ${bm.filter(x=>x.done).length+b.done}件</b><p>壱凰 / 朔埜。それぞれの進み具合です。</p></article><section class="family-ai-report"><small>PARENT AI REPORT</small><h3>保護者へのAIレポート</h3><div class="parent-coach-grid"><article><b>壱凰</b><p>${ca.good}<br>声かけ：『次は${ca.next.replace('を、まず20分だけ進めよう。終わったら休憩して、できた所にチェックを付けよう。','から始めよう')}』</p></article><article><b>朔埜</b><p>${cb.good}<br>声かけ：『次は${cb.next.replace('を、まず20分だけ進めよう。終わったら休憩して、できた所にチェックを付けよう。','から始めよう')}』</p></article></div></section>`};
 function getMaterialsFor(id){
  const saved=JSON.parse(localStorage.getItem('stepup-materials-'+id)||'null');
- if(saved)return saved;
+ if(saved)return id==='sakuya'&&Array.isArray(saved)?saved.filter(x=>!isSakuyaSummerMaterial(x)):saved;
  const list=defaultMaterials[id].map((x,i)=>({...x,id:`${id}-material-${i}`,done:false}));
  localStorage.setItem('stepup-materials-'+id,JSON.stringify(list));
  return list;
