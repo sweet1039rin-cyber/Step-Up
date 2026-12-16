@@ -3154,7 +3154,9 @@ function hqStartTimer(){
     hqTimer.intervalId=setInterval(hqTimerTick,200);
     return;
   }
-  const page=current==='iori'?'study/ichimon_chu3_math.html':'study/ichimon_chu1_math.html';
+  // ウォームアップはミッションへの入り口（2026-12-16 本人の指示）。
+  // 復習キューがなければ、壱凰は入試対策ページ、朔埜は課題テスト対策へ直接入る。
+  const page=current==='iori'?'study/iori.html':'study/sakuya.html#kadai';
   window.location.href=page;
 }
 function hqCheckWarmupReturn(){
