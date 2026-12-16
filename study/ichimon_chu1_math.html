@@ -242,7 +242,7 @@ function judge(ok){
   if(!revealed) return;
   var origIdx = deck[pos];
   if(ok){ roundOk++; if(isFullRound){ coinAward(1,'一問一答','ichimon-math',20); } }
-  else { missed.push(origIdx); saveMistake(origIdx + 1); }
+  else { missed.push(origIdx); saveMistake(origIdx + 1); saveReviewQueue(origIdx); }
   pos++;
   if(pos >= deck.length){ finish(); return; }
   showQuestion();
@@ -284,6 +284,26 @@ el('roundsReset').addEventListener('click',function(){
 });
 renderRounds();
 init();
+/* ==== 復習キュー登録（update74） ====
+   間違えた問題を stepup-review-queue-{childId} に残し、ホームの
+   「今日の復習 おすすめ3問」で翌日・3日後・7日後に出し直す。
+   すでにキューにある問題は段階・次回日をそのまま保つ（上書きしない）。 */
+var REVIEW_QUEUE_KEY='stepup-review-queue-'+MCHILD;
+function reviewSubject(){
+  var t=String(MTITLE||'').replace(/^中[0-9]/,'');
+  var i=t.indexOf(' 一問一答');
+  return i>0?t.slice(0,i):t;
+}
+function saveReviewQueue(idx){
+  var c=CARDS[idx]; if(!c)return;
+  var id=MPAGE+'#'+idx;
+  var q=[];
+  try{var v=JSON.parse(localStorage.getItem(REVIEW_QUEUE_KEY));if(Array.isArray(v))q=v;}catch(e){}
+  for(var i=0;i<q.length;i++){if(q[i]&&q[i].id===id)return;}
+  var d=new Date(); d.setDate(d.getDate()+1);
+  q.push({id:id,page:MPAGE,subject:reviewSubject(),q:c.q,a:c.a,stage:0,nextDate:todayStr(d),addedAt:todayStr()});
+  try{localStorage.setItem(REVIEW_QUEUE_KEY,JSON.stringify(q));}catch(e){}
+}
 /* ==== ご褒美コイン ==== */
 var COIN_CHILD='sakuya';
 var COIN_KEY='stepup-coins-'+COIN_CHILD;
