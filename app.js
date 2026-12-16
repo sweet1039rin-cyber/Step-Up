@@ -3376,7 +3376,7 @@ function hq2SosHtml(childId){
     +`<input type="text" id="hq2SosNote" class="hq2-input" maxlength="80" `
     +`placeholder="ひとこと（書かなくても大丈夫）">`
     +(hq2SosMsg?`<p class="hq2-msg">${hq2SosMsg}</p>`:'')
-    +`<button type="button" class="hq2-main-btn" data-hq2="sos-send">お母さんに送る</button>`;
+    +`<button type="button" class="hq2-main-btn" data-hq2="sos-send">AIに送る</button>`;
 }
 function hq2RewardPreviewHtml(childId){
   const coins=growthCoinsStats(childId);
@@ -3571,7 +3571,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
         note:noteEl?noteEl.value.trim():'',read:false});
       hqSaveJson('stepup-sos-'+current,list.slice(-30));
       hq2SosKind='';
-      hq2SosMsg='お母さんに送ったよ。<br>安心してね。';
+      hq2SosMsg='AIに送ったよ。<br>安心してね。';
       renderGrowthQuest2();renderFamilySos();
     }
     else if(action==='sos-read'){
