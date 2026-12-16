@@ -2042,13 +2042,17 @@ function renderAgenda(){
 function openCalendar(){calendarPerson.textContent=(data[current]?.name||'学習')+' / 学習カレンダー';show(calendarScreen);renderCalendar()}
 document.querySelectorAll('[data-nav]').forEach(btn=>btn.addEventListener('click',()=>{
  const dest=btn.dataset.nav;
- if(dest==='calendar') openCalendar();
- else if(dest==='home') show(mission);
+ if(dest==='home') show(mission);
+ else if(dest==='plan') openPlanner();
+ else if(dest==='assignments') openAssignments();
  else if(dest==='materials') openMaterials();
  else if(dest==='growth') openGrowth();
- else if(dest==='assignments') openAssignments();
+ else if(dest==='rewards') location.href='study/rewards_'+current+'.html';
 }));
-document.querySelector('#calendarBack').onclick=()=>show(mission);
+// カレンダーは課題ページ上部の入口から開く（下タブには置かない、update89）。
+// 戻るボタンも入口のある課題ページへ戻す。
+document.querySelector('#openCalendarFromAssignments')?.addEventListener('click',openCalendar);
+document.querySelector('#calendarBack').onclick=()=>openAssignments();
 document.querySelector('#prevMonth').onclick=()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()-1,1);renderCalendar()};
 document.querySelector('#nextMonth').onclick=()=>{calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,1);renderCalendar()};
 document.querySelector('#todayBtn').onclick=()=>{calendarDate=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);selectedDate=new Date(TODAY);renderCalendar()};
@@ -3553,7 +3557,7 @@ function hq2RewardPreviewHtml(childId){
     +`<p class="hq2-note">今月の換金は、<br><strong>${monthYen.toLocaleString()}円 / 上限1,000円</strong> だよ。</p>`
     +`<div class="hq2-bar"><div class="hq2-bar-fill cash" style="width:${Math.min(100,monthYen/10)}%"></div></div>`
     +`<p class="hq2-note">今月の残り枠は、<br><strong>${frame.toLocaleString()}円</strong> だよ。</p>`
-    +`<a class="hq2-link-btn" href="study/rewards_${childId}.html">交換を確認する</a>`
+    +`<a class="hq2-link-btn" href="study/rewards_${childId}.html">🎁 ご褒美ページを開く</a>`
     +`<p class="hq2-note">コインが没収されることはないよ。<br>ランダム抽選もないよ。</p>`
     +`</section></div>`;
 }

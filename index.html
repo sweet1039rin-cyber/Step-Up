@@ -324,6 +324,13 @@
 .winter-count{font-size:1.35rem;font-weight:900;white-space:nowrap;margin-left:.35em}
 .winter-bar{height:10px;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0 12px}
 .winter-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#2563eb);transition:width .4s ease}
+
+/* 下タブ6項目（update89）。styles.css を触らずここで完結させる */
+.screen>nav{display:flex}
+.screen>nav button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px}
+.screen>nav button span{display:block;font-size:.66rem;white-space:nowrap;letter-spacing:0}
+#planner .utility-wrap{padding-bottom:120px}
+.calendar-entry-btn{display:block;width:100%;margin:14px 0;padding:14px;border:2px solid currentColor;border-radius:16px;background:transparent;color:inherit;font-size:1rem;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -427,11 +434,11 @@
   <div id="missionCelebration" class="mission-celebration" role="status" aria-live="polite" aria-hidden="true">
    <div><span>✓</span><strong id="celebrationTitle">よく頑張った！</strong><p id="celebrationText"></p></div>
   </div>
-  <section class="card schedule"><div class="card-title"><span>01</span><h2>詳細スケジュール</h2><div class="schedule-actions"><button id="openAssignmentBtn" class="plan-edit-btn ghost icon-only" title="課題管理" aria-label="課題管理">📋</button><button id="openPlannerBtn" class="plan-edit-btn icon-only" title="計画を調整" aria-label="計画を調整">⚙</button></div></div><div id="scheduleList"></div><p id="scheduleReflectStatus" class="schedule-reflect-status" aria-live="polite"></p></section>
+  <section class="card schedule"><div class="card-title"><span>01</span><h2>詳細スケジュール</h2><div class="schedule-actions"><button id="openAssignmentBtn" class="plan-edit-btn ghost icon-only" title="課題ページを開く" aria-label="課題ページを開く">📋</button><button id="openPlannerBtn" class="plan-edit-btn icon-only" title="計画ページを開く" aria-label="計画ページを開く">⚙</button></div></div><div id="scheduleList"></div><p id="scheduleReflectStatus" class="schedule-reflect-status" aria-live="polite"></p></section>
   <section class="priority hidden"><small>TODAY'S PRIORITY</small><h2 id="priorityTitle"></h2><p id="priorityText"></p></section>
   <section class="countdown-strip hidden" id="countdownStrip"></section>
  </main>
- <nav><button class="active" data-nav="home">⌂<span>ホーム</span></button><button data-nav="calendar">▦<span>カレンダー</span></button><button data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button></nav>
+ <nav><button class="active" data-nav="home">⌂<span>ホーム</span></button><button data-nav="plan">📝<span>計画</span></button><button data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button><button data-nav="rewards">🎁<span>ご褒美</span></button></nav>
 </section>
 
 <section id="report" class="screen utility-page report-page">
@@ -554,7 +561,7 @@
    <button id="deleteEventBtn" type="button" class="hidden">この予定を削除</button>
   </section>
  </main>
- <nav><button data-nav="home">⌂<span>ホーム</span></button><button class="active" data-nav="calendar">▦<span>カレンダー</span></button><button data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button></nav>
+ <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="plan">📝<span>計画</span></button><button class="active" data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button><button data-nav="rewards">🎁<span>ご褒美</span></button></nav>
 </section>
 
 
@@ -604,7 +611,7 @@
    <div id="dokosutaHistory" class="dokosuta-history"></div>
   </section>
  </main>
- <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="calendar">▦<span>カレンダー</span></button><button data-nav="assignments">📋<span>課題</span></button><button class="active" data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button></nav>
+ <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="plan">📝<span>計画</span></button><button data-nav="assignments">📋<span>課題</span></button><button class="active" data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button><button data-nav="rewards">🎁<span>ご褒美</span></button></nav>
 </section>
 
 <section id="growth" class="screen utility-page growth-page">
@@ -650,7 +657,7 @@
   <section class="hq2-panel hq2-mom-card" aria-label="お母さん用"><div id="growthMom"></div></section>
   <section class="rest-card"><small>REST & RECOVERY</small><h2>頑張った後は、しっかり整える。</h2><div><span>水分補給</span><span>ストレッチ</span><span>入浴</span><span>睡眠</span></div></section>
  </main>
- <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="calendar">▦<span>カレンダー</span></button><button data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button class="active" data-nav="growth">↗<span>成長</span></button></nav>
+ <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="plan">📝<span>計画</span></button><button data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button class="active" data-nav="growth">↗<span>成長</span></button><button data-nav="rewards">🎁<span>ご褒美</span></button></nav>
 </section>
 
 <section id="planner" class="screen utility-page planner-page">
@@ -730,12 +737,14 @@
    <section class="utility-card plan-rule"><div class="card-title"><span>03</span><h2>Step Upの計画ルール</h2></div><div><b>1</b>提出期限 <i>→</i><b>2</b>学校の宿題 <i>→</i><b>3</b>定期テスト <i>→</i><b>4</b>苦手単元 <i>→</i><b>5</b>発展学習</div><p>睡眠と健康を優先し、詰め込みすぎない計画にします。</p></section>
   </section>
  </main>
+ <nav><button data-nav="home">⌂<span>ホーム</span></button><button class="active" data-nav="plan">📝<span>計画</span></button><button data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button><button data-nav="rewards">🎁<span>ご褒美</span></button></nav>
 </section>
 
 <section id="assignments" class="screen utility-page assignment-page">
- <header class="appbar"><button id="assignmentBack">←</button><div><b>ASSIGNMENT CONTROL</b><span id="assignmentPerson">夏休み課題</span></div><button id="addAssignmentBtn">＋</button></header>
+ <header class="appbar"><button id="assignmentBack">←</button><div><b>ASSIGNMENT CONTROL</b><span id="assignmentPerson">課題</span></div><button id="addAssignmentBtn">＋</button></header>
  <main class="utility-wrap">
   <section class="utility-hero assignment-hero"><small>DEADLINE MANAGER</small><h1>残り日数から、<br>今日やる量を決める。</h1><p>提出期限と残量をもとに、無理のない一日分を自動計算します。</p></section>
+  <button type="button" id="openCalendarFromAssignments" class="calendar-entry-btn">📅 カレンダーで見る</button>
   <section id="assignmentSummary" class="growth-summary assignment-summary"></section>
   <section id="assignmentList" class="assignment-list"></section>
   <div class="deadline-save-bar"><button id="saveDeadlineChangesBtn" type="button" class="deadline-save-btn">変更を保存</button><p id="deadlineSaveStatus" class="deadline-save-status" aria-live="polite"></p></div>
@@ -797,7 +806,7 @@
    <button id="saveAssignmentBtn">提出物を保存</button>
   </section>
  </main>
- <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="calendar">▦<span>カレンダー</span></button><button class="active" data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button></nav>
+ <nav><button data-nav="home">⌂<span>ホーム</span></button><button data-nav="plan">📝<span>計画</span></button><button class="active" data-nav="assignments">📋<span>課題</span></button><button data-nav="materials">▤<span>学習ツール</span></button><button data-nav="growth">↗<span>成長</span></button><button data-nav="rewards">🎁<span>ご褒美</span></button></nav>
 </section>
 
 <section id="family" class="screen family-page">
@@ -820,7 +829,7 @@
 <script src="data/teacherComments.js?v=1"></script>
  <script type="module" src="firebase-config.js"></script>
  <script type="module" src="firebase-sync.js?v=93"></script>
-<script src="app.js?v=136"></script>
+<script src="app.js?v=137"></script>
 <script src="stepup-sync.js?v=2"></script>
  <script type="module" src="login.js"></script>
 </body>
