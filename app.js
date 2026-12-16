@@ -2722,10 +2722,10 @@ function growthCoinsStats(childId,ym){
 function growthCoinsHtml(childId){
   const st=growthCoinsStats(childId);
   const goal=st.achieved
-    ?'🎉 今月は上限の1,000円分を達成したよ！超えた分は来月に繰り越されるから、貯め続けていいよ'
-    :'あと'+st.remaining+'コインで上限の1,000円';
-  return`<p class="gc-balance">🪙 換金できる残高：<strong>${st.balance}コイン</strong> → <strong>${st.yen}円</strong></p>`
-    +`<p class="gc-note">今月あつめた分：${st.monthCoins}コイン（月上限${GROWTH_COIN_MONTH_MAX}コイン）</p>`
+    ?'🎉 今月は上限の1,000円分を達成したよ！<br>超えた分は来月に繰り越されるから、<br>貯め続けていいよ'
+    :'あと'+st.remaining.toLocaleString()+'コインで、<br>上限の1,000円';
+  return`<p class="gc-balance">🪙 換金できる残高<br><strong>${st.balance.toLocaleString()}コイン → ${st.yen.toLocaleString()}円</strong></p>`
+    +`<p class="gc-note">今月あつめた分：${st.monthCoins.toLocaleString()}コイン<br>（月上限 ${GROWTH_COIN_MONTH_MAX.toLocaleString()}コイン）</p>`
     +`<div class="gc-bar"><div class="gc-fill" style="width:${st.percent}%"></div></div>`
     +`<p class="gc-goal">${goal}</p>`
     +`<a class="gc-link" href="study/rewards_${childId}.html">🎁 ご褒美ページを開く</a>`;
@@ -3404,11 +3404,11 @@ function hq2RewardPreviewHtml(childId){
     +`</section>`
     +`<section class="hq2-preview-panel">`
     +`<span class="hq-card-label">🪙 コイン交換（現金）</span>`
-    +`<p class="hq2-note">保有コインは、<br><strong>${coins.total}コイン</strong> だよ。</p>`
-    +`<p class="hq2-note">換金できる残高は、<br><strong>${coins.balance}コイン → ${coins.yen}円</strong> だよ。</p>`
-    +`<p class="hq2-note">今月の換金は、<br><strong>${monthYen}円 / 上限1,000円</strong> だよ。</p>`
+    +`<p class="hq2-note">保有コインは、<br><strong>${coins.total.toLocaleString()}コイン</strong> だよ。</p>`
+    +`<p class="hq2-note">換金できる残高は、<br><strong>${coins.balance.toLocaleString()}コイン → ${coins.yen.toLocaleString()}円</strong> だよ。</p>`
+    +`<p class="hq2-note">今月の換金は、<br><strong>${monthYen.toLocaleString()}円 / 上限1,000円</strong> だよ。</p>`
     +`<div class="hq2-bar"><div class="hq2-bar-fill cash" style="width:${Math.min(100,monthYen/10)}%"></div></div>`
-    +`<p class="hq2-note">今月の残り枠は、<br><strong>${frame}円</strong> だよ。</p>`
+    +`<p class="hq2-note">今月の残り枠は、<br><strong>${frame.toLocaleString()}円</strong> だよ。</p>`
     +`<a class="hq2-link-btn" href="study/rewards_${childId}.html">交換を確認する</a>`
     +`<p class="hq2-note">コインが没収されることはないよ。<br>ランダム抽選もないよ。</p>`
     +`</section></div>`;
