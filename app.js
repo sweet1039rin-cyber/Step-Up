@@ -2750,7 +2750,8 @@ const HQ_EXP_PER_REVIEW=5;
 const HQ_EXP_DAILY_CAP=30;
 const HQ_EXP_LEVEL_STEP=100;
 const HQ_REVIEW_MAX=3;
-const HQ_TIMER_SECONDS=300;
+const HQ_TIMER_SECONDS={iori:600,sakuya:300}; // 長男は10分、次男は5分
+function hqTimerSeconds(childId){return HQ_TIMER_SECONDS[childId]||300;}
 function hqEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function hqAddDays(dateStr,n){
   const p=String(dateStr).split('-').map(Number);
@@ -2847,13 +2848,13 @@ function hqWeekDates(today){
 // ---- 表示文言（子別） ----
 function hqWords(childId){
   if(childId==='sakuya')return{
-    timerBtn:'ウォームアップ開始',timerSub:'5分ウォームアップで、体も頭もあたためよう',
+    timerBtn:'ウォームアップ開始',timerSub:'5分ウォームアップで、<br>体も頭もあたためよう',timerMin:5,
     timerTitle:'ウォームアップ',timerDone:'ウォームアップ完了！',
     reviewSub:'リトライ練習で、できるを増やそう',
     streakHead:'トレーニングログ',expIcon:'🏀'};
   return{
-    timerBtn:'まずは5分だけ',timerSub:'5分だけ、やってみよう。それで十分な一歩',
-    timerTitle:'まずは5分だけ',timerDone:'今日の一歩、できたね',
+    timerBtn:'まずは10分だけ',timerSub:'10分だけ、やってみよう。<br>それで十分な一歩',timerMin:10,
+    timerTitle:'まずは10分だけ',timerDone:'今日の一歩、できたね',
     reviewSub:'できる問題を増やそう',
     streakHead:'積み重ねた一歩',expIcon:'⭐'};
 }
@@ -3010,7 +3011,8 @@ function hqTimerText(ms){
 }
 function hqStartTimer(){
   const w=hqWords(current);
-  hqTimer={remainMs:HQ_TIMER_SECONDS*1000,endAt:Date.now()+HQ_TIMER_SECONDS*1000,intervalId:null,running:true};
+  const totalMs=hqTimerSeconds(current)*1000;
+  hqTimer={remainMs:totalMs,totalMs:totalMs,endAt:Date.now()+totalMs,intervalId:null,running:true};
   hqOpenOverlay(
     `<div class="hq-sheet-head"><span class="hq-card-label">⏱ ${w.timerTitle}</span>`
     +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
@@ -3032,7 +3034,7 @@ function hqTimerTick(){
   if(num)num.textContent=hqTimerText(hqTimer.remainMs);
   if(ring){
     const c=2*Math.PI*88;
-    const ratio=Math.max(0,Math.min(1,hqTimer.remainMs/(HQ_TIMER_SECONDS*1000)));
+    const ratio=Math.max(0,Math.min(1,hqTimer.remainMs/(hqTimer.totalMs||300000)));
     ring.style.strokeDasharray=String(c);
     ring.style.strokeDashoffset=String(c*(1-ratio));
   }
@@ -3059,8 +3061,8 @@ function hqFinishTimer(){
   hqOpenOverlay(
     `<div class="hq-celebrate"><span class="hq-big-stamp">✓</span>`
     +`<h3>${w.timerDone}</h3>`
-    +`<p class="hq-sheet-note">5分、やり切った。<br>次は自分で選ぼう。</p>`
-    +`<button type="button" class="hq-main-btn" data-hq="timer">もう5分続ける</button>`
+    +`<p class="hq-sheet-note">${w.timerMin}分、やり切った。<br>次は自分で選ぼう。</p>`
+    +`<button type="button" class="hq-main-btn" data-hq="timer">もう${w.timerMin}分続ける</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="close">ここまでできた</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="rest-close">休息する</button></div>`);
   renderHomeQuest();
