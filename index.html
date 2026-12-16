@@ -30,6 +30,127 @@
 .growth-coins .gc-fill{height:100%;border-radius:999px;background:#f0b429}
 .growth-coins .gc-goal{margin:.4em 0;font-weight:700}
 .growth-coins .gc-link{display:inline-block;margin-top:10px;padding:12px 20px;border:2px solid currentColor;border-radius:999px;font-weight:700;text-decoration:none;color:inherit}
+/* ホーム「復習・育成EXP・着火タイマー・ストリーク」（update74）。
+   styles.css を触らずここで完結させる。既定=長男（赤×黒）、.hq-sakuya=次男（青×ターコイズ）。
+   コイン（金色）とは見た目を分け、EXPは星/ボール＋テーマ色で表す。 */
+.home-quest{--hq-grad:linear-gradient(135deg,#2b060d 0%,#7a0c1e 55%,#c8102e 100%);
+ --hq-accent:#f5c542;--hq-accent2:#ff5a3c;--hq-ink:#fff;--hq-soft:rgba(255,255,255,.82);
+ --hq-card:rgba(255,255,255,.10);--hq-card-line:rgba(255,255,255,.22);
+ margin:14px 0;padding:16px;border-radius:22px;background:var(--hq-grad);color:var(--hq-ink);
+ box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.home-quest::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(circle at 88% -10%,rgba(255,255,255,.28),transparent 42%),
+ radial-gradient(circle at -8% 108%,rgba(255,255,255,.16),transparent 40%)}
+.home-quest.hq-sakuya{--hq-grad:linear-gradient(135deg,#083b8a 0%,#0b5ed7 45%,#00a8c5 78%,#12c2a0 100%);
+ --hq-accent:#ffd93b;--hq-accent2:#ff8a3c}
+.home-quest>*{position:relative}
+.hq-timer-btn{display:block;width:100%;border:0;cursor:pointer;text-align:center;color:#1c1206;
+ background:linear-gradient(135deg,var(--hq-accent),#ffe9a8);border-radius:18px;padding:18px 14px;
+ box-shadow:0 8px 22px rgba(0,0,0,.30),inset 0 -3px 0 rgba(0,0,0,.15);transition:transform .08s}
+.hq-timer-btn:active{transform:scale(.97)}
+.hq-timer-btn-main{display:block;font-size:1.7rem;font-weight:900;letter-spacing:.02em}
+.hq-timer-btn-sub{display:block;margin-top:4px;font-weight:700;opacity:.75}
+.hq-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:640px){.hq-grid{grid-template-columns:1fr}}
+.hq-card{background:var(--hq-card);border:1px solid var(--hq-card-line);border-radius:18px;
+ padding:14px;backdrop-filter:blur(2px)}
+.hq-streak-card{margin-top:12px}
+.hq-card-label{font-weight:900;font-size:1.05rem;letter-spacing:.03em}
+.hq-review-sub,.hq-exp-note,.hq-rest-note{color:var(--hq-soft);margin:.45em 0;font-size:.95rem}
+.hq-review-empty{font-size:1.25rem;font-weight:900;margin:.5em 0 .2em}
+.hq-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.hq-chip{background:rgba(255,255,255,.92);color:#222;font-weight:800;font-size:.9rem;
+ padding:4px 14px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.hq-review-btn{display:block;width:100%;border:0;cursor:pointer;border-radius:14px;padding:14px;
+ font-size:1.2rem;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--hq-accent2),#e03131);
+ box-shadow:0 6px 16px rgba(0,0,0,.3);transition:transform .08s}
+.hq-sakuya .hq-review-btn{background:linear-gradient(135deg,#ff8a3c,#f76707)}
+.hq-review-btn:active{transform:scale(.97)}
+.hq-exp-head{display:flex;justify-content:space-between;align-items:center}
+.hq-exp-level{background:var(--hq-accent);color:#1c1206;font-weight:900;border-radius:999px;padding:3px 16px;
+ box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.hq-exp-num{font-size:2.6rem;font-weight:900;line-height:1.1;text-shadow:0 3px 10px rgba(0,0,0,.35)}
+.hq-exp-num small{font-size:1rem;font-weight:800;color:var(--hq-soft)}
+.hq-exp-bar{height:18px;background:rgba(0,0,0,.35);border-radius:999px;overflow:hidden;
+ border:1px solid rgba(255,255,255,.25)}
+.hq-exp-fill{height:100%;border-radius:999px;transition:width .6s ease;
+ background:linear-gradient(90deg,var(--hq-accent2),var(--hq-accent));
+ background-size:200% 100%;animation:hqShine 2.2s linear infinite}
+@keyframes hqShine{from{background-position:0 0}to{background-position:200% 0}}
+.hq-streak-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.hq-streak-nums{color:var(--hq-soft);font-size:.95rem}
+.hq-streak-nums strong{color:#fff;font-size:1.2rem}
+.hq-stamps{display:flex;justify-content:space-between;gap:6px;margin:12px 2px 4px}
+.hq-stamp-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.hq-stamp-wrap small{color:var(--hq-soft);font-weight:700}
+.hq-stamp{width:46px;height:46px;max-width:11vw;aspect-ratio:1;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;
+ background:rgba(255,255,255,.14);border:2px dashed rgba(255,255,255,.35);color:transparent;
+ animation:hqStampIn .45s cubic-bezier(.2,1.6,.4,1) both}
+.hq-stamp.today{border-style:solid;border-color:var(--hq-accent)}
+.hq-stamp.done{background:radial-gradient(circle at 32% 28%,#fff3c4,var(--hq-accent) 62%,#e8a20c);
+ border:3px solid #fff;color:#7a4b00;transform:rotate(-7deg);
+ box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.hq-stamp.rest{background:linear-gradient(135deg,#8ec5fc,#e0c3fc);border:3px solid #fff;
+ color:#3b2d6b;transform:rotate(5deg);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+@keyframes hqStampIn{from{transform:scale(.4) rotate(-24deg);opacity:0}}
+.hq-rest-btn{border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;
+ font-weight:800;border-radius:999px;padding:10px 22px;cursor:pointer;transition:transform .08s}
+.hq-rest-btn:active{transform:scale(.96)}
+/* オーバーレイ（復習セッション／タイマー） */
+.hq-overlay{position:fixed;inset:0;z-index:9000;background:rgba(8,8,18,.62);
+ display:flex;align-items:center;justify-content:center;padding:16px}
+.hq-overlay.hidden{display:none}
+.hq-sheet{--hq-accent:#f5c542;--hq-accent2:#ff5a3c;width:min(560px,100%);max-height:92vh;overflow:auto;
+ background:linear-gradient(160deg,#fff,#fff6e8);color:#221a12;border-radius:24px;padding:22px;
+ box-shadow:0 24px 60px rgba(0,0,0,.45);animation:hqSheetIn .3s cubic-bezier(.2,1.4,.4,1) both}
+.hq-overlay.hq-sakuya .hq-sheet{--hq-accent:#ffd93b;--hq-accent2:#ff8a3c;
+ background:linear-gradient(160deg,#fff,#eaf7ff)}
+@keyframes hqSheetIn{from{transform:translateY(26px) scale(.96);opacity:0}}
+.hq-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hq-sheet .hq-card-label{font-size:1.1rem}
+.hq-close{border:0;background:rgba(0,0,0,.07);width:40px;height:40px;border-radius:50%;
+ font-size:1.05rem;font-weight:900;cursor:pointer}
+.hq-dots{display:flex;gap:8px;margin:14px 0 4px}
+.hq-dot{width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.14)}
+.hq-dot.now{background:var(--hq-accent);box-shadow:0 0 0 4px rgba(245,197,66,.35)}
+.hq-dot.done{background:#2b8a3e}
+.hq-q-subject{display:inline-block;background:#221a12;color:#fff;font-weight:800;
+ border-radius:999px;padding:3px 16px;margin:10px 0 0}
+.hq-q{font-size:1.55rem;font-weight:800;line-height:1.5;margin:.6em 0}
+.hq-answer{background:#fff;border:3px solid var(--hq-accent);border-radius:18px;padding:14px 18px;
+ margin:12px 0;animation:hqSheetIn .3s both}
+.hq-answer small{font-weight:900;color:#b07d10;letter-spacing:.15em}
+.hq-answer p{font-size:1.4rem;font-weight:800;margin:.25em 0;line-height:1.5}
+.hq-main-btn{display:block;width:100%;border:0;cursor:pointer;border-radius:16px;padding:16px;
+ margin-top:12px;font-size:1.25rem;font-weight:900;color:#fff;
+ background:linear-gradient(135deg,var(--hq-accent2),#e03131);
+ box-shadow:0 8px 20px rgba(224,49,49,.35);transition:transform .08s}
+.hq-overlay.hq-sakuya .hq-main-btn{background:linear-gradient(135deg,#0b5ed7,#12c2a0);
+ box-shadow:0 8px 20px rgba(11,94,215,.35)}
+.hq-main-btn:active{transform:scale(.97)}
+.hq-sub-btn{display:block;width:100%;border:2px solid rgba(0,0,0,.18);background:#fff;cursor:pointer;
+ border-radius:16px;padding:14px;margin-top:10px;font-size:1.1rem;font-weight:800;transition:transform .08s}
+.hq-sub-btn:active{transform:scale(.97)}
+.hq-sheet-note{color:rgba(34,26,18,.68);margin:.7em 0 0;text-align:center;font-weight:600}
+.hq-exp-gain{text-align:center;font-size:1.3rem;font-weight:900;color:#b07d10;margin:.6em 0 0;
+ animation:hqPop .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes hqPop{from{transform:scale(.5);opacity:0}}
+.hq-celebrate{text-align:center}
+.hq-celebrate h3{font-size:1.7rem;margin:.5em 0 .2em}
+.hq-big-stamp{display:inline-flex;width:96px;height:96px;border-radius:50%;align-items:center;
+ justify-content:center;font-size:3rem;font-weight:900;color:#7a4b00;
+ background:radial-gradient(circle at 32% 28%,#fff3c4,var(--hq-accent) 62%,#e8a20c);
+ border:5px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.3);transform:rotate(-8deg);
+ animation:hqStampIn .55s cubic-bezier(.2,1.6,.4,1) both}
+.hq-ring-wrap{position:relative;width:min(280px,72vw);margin:18px auto 6px}
+.hq-ring{width:100%;transform:rotate(-90deg)}
+.hq-ring-bg{fill:none;stroke:rgba(0,0,0,.10);stroke-width:15}
+.hq-ring-fill{fill:none;stroke:var(--hq-accent2);stroke-width:15;stroke-linecap:round;
+ transition:stroke-dashoffset .2s linear}
+.hq-overlay.hq-sakuya .hq-ring-fill{stroke:#0b5ed7}
+.hq-timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ font-size:4.2rem;font-weight:900;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -128,6 +249,8 @@
    <div id="mobileRemainingList" class="mobile-remaining-list hidden"></div>
    <button id="completeCurrentMission" type="button" class="hidden">開始する</button>
   </section>
+  <section id="homeQuest" class="home-quest" aria-label="今日の復習・着火タイマー・ストリーク"></section>
+  <div id="hqOverlay" class="hq-overlay hidden" role="dialog" aria-modal="true" aria-label="復習とタイマー"></div>
   <div id="missionCelebration" class="mission-celebration" role="status" aria-live="polite" aria-hidden="true">
    <div><span>✓</span><strong id="celebrationTitle">よく頑張った！</strong><p id="celebrationText"></p></div>
   </div>
@@ -517,7 +640,7 @@
 <script src="data/teacherComments.js?v=1"></script>
  <script type="module" src="firebase-config.js"></script>
  <script type="module" src="firebase-sync.js?v=93"></script>
-<script src="app.js?v=121"></script>
+<script src="app.js?v=122"></script>
 <script src="stepup-sync.js?v=2"></script>
  <script type="module" src="login.js"></script>
 </body>

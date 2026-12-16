@@ -1061,7 +1061,7 @@ if(t[5]){
 }
 const cat=classifyScheduleCategory(t[1]);
 const assignment=t[3]?linkedItems.find(x=>x.id===t[3]):null;const assignmentText=assignment?`課題：${assignment.done?'完了済み':assignment.status==='in-progress'?'進行中':'未着手'}${assignment.total!=null?`・${assignment.current}/${assignment.total}`:''}`:(saved.checks?.[i]?'完了 ✓':'タップで完了');const familyEntry=normalizeFamilyReactionEntry(familyReactions[taskReactionKey(t)]);const familyMeta=familyEntry?familyReactionMeta(familyEntry.reaction):null;const familyLikeBadge=familyEntry?`<span class="family-like-badge" title="おうちの人から">${familyMeta.emoji} ${escapeHtml(familyMeta.label)}${familyEntry.comment?'<br class=\"family-like-badge-break\">'+escapeHtml(familyEntry.comment):''}</span>`:'';return `<label class="task cat-${cat} ${saved.checks?.[i]?'done':''}"><input type="checkbox" data-i="${i}" data-assignment-id="${t[3]||''}" ${saved.checks?.[i]?'checked':''}><time class="cat-${cat}">${t[0]}</time><span><strong>${t[1]}</strong><small class="task-tag cat-${cat}">${SCHEDULE_CATEGORY_LABELS[cat]}</small></span><span class="task-state">${assignmentText}</span><span class="duration">${t[2]}</span>${familyLikeBadge}</label>`;
-}).join('');stepMessage.textContent=saved.step||'今日の記録はまだありません。「今日の記録を保存する」を押すと、ここに表示されます。';bindChecks();update();setTimeout(()=>{try{startCheckSync()}catch(e){alert("同期開始エラー: "+(e.code||e.message))}},1500);renderPersonalCoach();renderHomeDeadlineCard();loadDailyReportCard();renderSakuyaTestRulesCard();renderDokosutaHistory();renderFinalsDoneToday()}
+}).join('');stepMessage.textContent=saved.step||'今日の記録はまだありません。「今日の記録を保存する」を押すと、ここに表示されます。';bindChecks();update();setTimeout(()=>{try{startCheckSync()}catch(e){alert("同期開始エラー: "+(e.code||e.message))}},1500);renderPersonalCoach();renderHomeDeadlineCard();loadDailyReportCard();renderSakuyaTestRulesCard();renderDokosutaHistory();renderFinalsDoneToday();if(typeof renderHomeQuest==='function')renderHomeQuest()}
 // Sprint 12-3/12-4: 今日の学習報告カード（提出物・課題データとは別のlocalStorageキーで管理）
 function dailyReportKey(date){return `stepup_daily_report_${date}_${current}`}
 // Sprint 43: さくや専用「課題テストのマイルール」カード。
@@ -2736,6 +2736,385 @@ if(typeof window!=='undefined'){
   window.GrowthCoins={loadGrowthCoins,growthCoinsStats,growthCoinsHtml,renderGrowthCoins};
 }
 // ==== GROWTH COINS END ====
+
+
+// ==== HOME QUEST START (update74: 復習キュー・育成EXP・5分着火タイマー・ストリーク) ====
+// 五者会議ロードマップ第1弾。設計ルール:
+// - コイン（お金）と育成EXPは別通貨。EXPは「自分でできた」復習でのみ増え、
+//   1日上限30。同一問題は段階ごとに1回（段階が進むときだけ）。
+// - 罰・没収・赤い×・否定語・兄弟順位は出さない。休息も記録の一部。
+// - データ: stepup-review-queue-{childId} / stepup-exp-{childId} /
+//   stepup-streak-{childId}（stepup- 接頭辞なので stepup-sync.js の同期に乗る）。
+// - 一問一答ページ（study/ichimon_*.html）が間違いをキューへ登録する。
+const HQ_EXP_PER_REVIEW=5;
+const HQ_EXP_DAILY_CAP=30;
+const HQ_EXP_LEVEL_STEP=100;
+const HQ_REVIEW_MAX=3;
+const HQ_TIMER_SECONDS=300;
+function hqEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function hqAddDays(dateStr,n){
+  const p=String(dateStr).split('-').map(Number);
+  const d=new Date(p[0],p[1]-1,p[2]+n);
+  return formatDateKey(d);
+}
+function hqLoadJson(key,fallback){
+  try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v;}catch(e){return fallback;}
+}
+function hqSaveJson(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
+}
+// ---- 復習キュー ----
+function hqLoadQueue(childId){
+  const v=hqLoadJson('stepup-review-queue-'+childId,[]);
+  if(!Array.isArray(v))return[];
+  return v.filter(it=>it&&typeof it.id==='string'&&typeof it.q==='string'&&typeof it.a==='string'&&typeof it.nextDate==='string')
+    .map(it=>({id:it.id,page:it.page||'',subject:it.subject||'',q:it.q,a:it.a,
+      stage:(typeof it.stage==='number'&&it.stage>=0&&it.stage<=2)?it.stage:0,
+      nextDate:it.nextDate,addedAt:it.addedAt||it.nextDate}));
+}
+function hqDueItems(queue,today,max){
+  return queue.filter(it=>it.nextDate<=today)
+    .sort((x,y)=>x.nextDate<y.nextDate?-1:x.nextDate>y.nextDate?1:(x.addedAt<y.addedAt?-1:1))
+    .slice(0,max||HQ_REVIEW_MAX);
+}
+// 復習結果をキューへ反映する純粋関数。
+// ok: stage+1（stage1=3日後、stage2=7日後、stage3=卒業で除去）、EXP対象。
+// ng: stage0 に戻して翌日再出題（責める表示はしない）。
+function hqApplyReview(queue,id,ok,today){
+  let graduated=false,found=false;
+  const next=[];
+  queue.forEach(it=>{
+    if(it.id!==id){next.push(it);return;}
+    found=true;
+    if(ok){
+      const stage=it.stage+1;
+      if(stage>=3){graduated=true;return;}
+      next.push(Object.assign({},it,{stage:stage,nextDate:hqAddDays(today,stage===1?3:7)}));
+    }else{
+      next.push(Object.assign({},it,{stage:0,nextDate:hqAddDays(today,1)}));
+    }
+  });
+  return{queue:next,found:found,graduated:graduated};
+}
+// ---- 育成EXP ----
+function hqLoadExp(childId){
+  const v=hqLoadJson('stepup-exp-'+childId,null);
+  if(v&&typeof v==='object'&&typeof v.total==='number'&&v.total>=0){
+    return{total:v.total,dailyDate:typeof v.dailyDate==='string'?v.dailyDate:'',
+      dailyAmount:(typeof v.dailyAmount==='number'&&v.dailyAmount>0)?v.dailyAmount:0};
+  }
+  return{total:0,dailyDate:'',dailyAmount:0};
+}
+function hqAwardExp(childId,amount,today){
+  const exp=hqLoadExp(childId);
+  if(exp.dailyDate!==today){exp.dailyDate=today;exp.dailyAmount=0;}
+  const gained=Math.max(0,Math.min(amount,HQ_EXP_DAILY_CAP-exp.dailyAmount));
+  exp.total+=gained;exp.dailyAmount+=gained;
+  hqSaveJson('stepup-exp-'+childId,exp);
+  return{gained:gained,total:exp.total,dailyAmount:exp.dailyAmount,capped:gained<amount};
+}
+function hqExpLevel(total){
+  const level=Math.floor(total/HQ_EXP_LEVEL_STEP)+1;
+  const into=total%HQ_EXP_LEVEL_STEP;
+  return{level:level,into:into,toNext:HQ_EXP_LEVEL_STEP-into,
+    percent:Math.round(into/HQ_EXP_LEVEL_STEP*100)};
+}
+// ---- ストリーク＋休息モード ----
+function hqLoadStreak(childId){
+  const v=hqLoadJson('stepup-streak-'+childId,null);
+  const days={};
+  if(v&&typeof v==='object'&&v.days&&typeof v.days==='object'){
+    Object.keys(v.days).forEach(k=>{if(v.days[k]==='done'||v.days[k]==='rest')days[k]=v.days[k];});
+  }
+  return{days:days,totalDays:Object.keys(days).filter(k=>days[k]==='done').length};
+}
+// kind='done' は rest を上書きする。kind='rest' は done を上書きしない。
+function hqMarkStreak(childId,kind,today){
+  const st=hqLoadStreak(childId);
+  if(kind==='done')st.days[today]='done';
+  else if(kind==='rest'&&st.days[today]!=='done')st.days[today]='rest';
+  st.totalDays=Object.keys(st.days).filter(k=>st.days[k]==='done').length;
+  hqSaveJson('stepup-streak-'+childId,st);
+  return st;
+}
+function hqWeekDates(today){
+  const p=String(today).split('-').map(Number);
+  const d=new Date(p[0],p[1]-1,p[2]);
+  const mondayOffset=(d.getDay()+6)%7; // 月曜=0
+  const monday=hqAddDays(today,-mondayOffset);
+  return[0,1,2,3,4,5,6].map(i=>hqAddDays(monday,i));
+}
+// ---- 表示文言（子別） ----
+function hqWords(childId){
+  if(childId==='sakuya')return{
+    timerBtn:'ウォームアップ開始',timerSub:'5分ウォームアップで、体も頭もあたためよう',
+    timerTitle:'ウォームアップ',timerDone:'ウォームアップ完了！',
+    reviewSub:'リトライ練習で、できるを増やそう',
+    streakHead:'トレーニングログ',expIcon:'🏀'};
+  return{
+    timerBtn:'まずは5分だけ',timerSub:'5分だけ、やってみよう。それで十分な一歩',
+    timerTitle:'まずは5分だけ',timerDone:'今日の一歩、できたね',
+    reviewSub:'できる問題を増やそう',
+    streakHead:'積み重ねた一歩',expIcon:'⭐'};
+}
+function hqStreakHtml(childId,today){
+  const st=hqLoadStreak(childId);
+  const week=hqWeekDates(today);
+  const labels=['月','火','水','木','金','土','日'];
+  let weekDone=0;
+  const stamps=week.map((date,i)=>{
+    const kind=st.days[date];
+    if(kind==='done')weekDone++;
+    const cls=kind==='done'?'hq-stamp done':kind==='rest'?'hq-stamp rest':date===today?'hq-stamp today':'hq-stamp';
+    const mark=kind==='done'?'✓':kind==='rest'?'休':'';
+    return`<span class="hq-stamp-wrap"><span class="${cls}" style="animation-delay:${i*60}ms">${mark}</span><small>${labels[i]}</small></span>`;
+  }).join('');
+  const todayKind=st.days[today];
+  const restBtn=todayKind==='rest'
+    ?'<p class="hq-rest-note">今日は休息モード。自分のペースで大丈夫。</p>'
+    :todayKind==='done'
+      ?'<p class="hq-rest-note">今日の丸、ついたね。よく進んでる。</p>'
+      :'<button type="button" class="hq-rest-btn" data-hq="rest">🌙 休息モードを使う</button>'
+        +'<p class="hq-rest-note">自分のペースで。休息しても記録はそのまま。</p>';
+  return`<div class="hq-streak-head"><span class="hq-card-label">${hqWords(childId).streakHead}</span>`
+    +`<span class="hq-streak-nums">今週取り組めた日 <strong>${weekDone}日</strong>　累計学習日数 <strong>${st.totalDays}日</strong></span></div>`
+    +`<div class="hq-stamps">${stamps}</div>${restBtn}`;
+}
+function hqExpHtml(childId){
+  const exp=hqLoadExp(childId);
+  const lv=hqExpLevel(exp.total);
+  const w=hqWords(childId);
+  return`<div class="hq-exp-head"><span class="hq-card-label">${w.expIcon} 育成EXP</span>`
+    +`<span class="hq-exp-level">Lv.${lv.level}</span></div>`
+    +`<div class="hq-exp-num">${exp.total}<small> EXP</small></div>`
+    +`<div class="hq-exp-bar"><div class="hq-exp-fill" style="width:${lv.percent}%"></div></div>`
+    +`<p class="hq-exp-note">次のレベルまで あと${lv.toNext} EXP（復習で「自分でできた」と +${HQ_EXP_PER_REVIEW}）</p>`;
+}
+function hqReviewCardHtml(childId,today){
+  const due=hqDueItems(hqLoadQueue(childId),today);
+  const w=hqWords(childId);
+  if(!due.length){
+    return`<div class="hq-review-head"><span class="hq-card-label">📚 今日の復習</span></div>`
+      +`<p class="hq-review-empty">今日の復習はお休み。よく進んでるね 🌿</p>`
+      +`<p class="hq-review-sub">一問一答で間違えた問題が、ここに「おすすめ3問」として出てくるよ。</p>`;
+  }
+  const chips=due.map(it=>`<span class="hq-chip">${hqEsc(it.subject||'復習')}</span>`).join('');
+  return`<div class="hq-review-head"><span class="hq-card-label">📚 今日の復習 おすすめ${due.length}問</span></div>`
+    +`<p class="hq-review-sub">${w.reviewSub}</p>`
+    +`<div class="hq-chips">${chips}</div>`
+    +`<button type="button" class="hq-review-btn" data-hq="review">復習へ →</button>`;
+}
+function renderHomeQuest(){
+  const box=document.querySelector('#homeQuest');
+  if(!box)return;
+  const w=hqWords(current);
+  box.className='home-quest'+(current==='sakuya'?' hq-sakuya':'');
+  box.innerHTML=
+    `<button type="button" class="hq-timer-btn" data-hq="timer">`
+    +`<span class="hq-timer-btn-main">⏱ ${w.timerBtn}</span>`
+    +`<span class="hq-timer-btn-sub">${w.timerSub}</span></button>`
+    +`<div class="hq-grid">`
+    +`<section class="hq-card hq-review-card">${hqReviewCardHtml(current,PLAN_DATE)}</section>`
+    +`<section class="hq-card hq-exp-card">${hqExpHtml(current)}</section>`
+    +`</div>`
+    +`<section class="hq-card hq-streak-card">${hqStreakHtml(current,PLAN_DATE)}</section>`;
+}
+// ---- オーバーレイ（復習セッション／タイマー） ----
+let hqSession=null;   // {items:[],pos:0,results:[]}
+let hqTimer=null;     // {remainMs,endAt,intervalId,running}
+function hqOverlay(){
+  return document.querySelector('#hqOverlay');
+}
+function hqOpenOverlay(html){
+  const ov=hqOverlay();
+  if(!ov)return;
+  ov.className='hq-overlay'+(current==='sakuya'?' hq-sakuya':'');
+  ov.innerHTML=`<div class="hq-sheet" role="document">${html}</div>`;
+}
+function hqCloseOverlay(){
+  const ov=hqOverlay();
+  if(ov){ov.className='hq-overlay hidden';ov.innerHTML='';}
+  hqSession=null;
+  if(hqTimer&&hqTimer.intervalId)clearInterval(hqTimer.intervalId);
+  hqTimer=null;
+}
+function hqStartReview(){
+  const due=hqDueItems(hqLoadQueue(current),PLAN_DATE);
+  if(!due.length){renderHomeQuest();return;}
+  hqSession={items:due,pos:0,expGained:0,graduated:0};
+  hqShowReviewQuestion();
+}
+function hqShowReviewQuestion(){
+  const s=hqSession;
+  const it=s.items[s.pos];
+  const dots=s.items.map((_,i)=>`<span class="hq-dot${i<s.pos?' done':i===s.pos?' now':''}"></span>`).join('');
+  hqOpenOverlay(
+    `<div class="hq-sheet-head"><span class="hq-card-label">📚 今日の復習 ${s.pos+1} / ${s.items.length}</span>`
+    +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
+    +`<div class="hq-dots">${dots}</div>`
+    +`<p class="hq-q-subject">${hqEsc(it.subject||'復習')}</p>`
+    +`<p class="hq-q">${hqEsc(it.q)}</p>`
+    +`<div id="hqAnswer" class="hq-answer hidden"><small>答え</small><p>${hqEsc(it.a)}</p></div>`
+    +`<div id="hqReviewActions">`
+    +`<button type="button" class="hq-main-btn" data-hq="reveal">答えを見る</button>`
+    +`</div>`);
+}
+function hqRevealAnswer(){
+  const ans=document.querySelector('#hqAnswer');
+  const act=document.querySelector('#hqReviewActions');
+  if(ans)ans.classList.remove('hidden');
+  if(act)act.innerHTML=
+    `<button type="button" class="hq-main-btn" data-hq="ok">自分でできた ✓</button>`
+    +`<button type="button" class="hq-sub-btn" data-hq="ng">もう一度確認する</button>`
+    +`<p class="hq-sheet-note">「もう一度確認する」を選ぶと、明日また出てくるよ。</p>`;
+}
+function hqJudgeReview(ok){
+  const s=hqSession;
+  if(!s)return;
+  const it=s.items[s.pos];
+  const res=hqApplyReview(hqLoadQueue(current),it.id,ok,PLAN_DATE);
+  hqSaveJson('stepup-review-queue-'+current,res.queue);
+  if(res.graduated)s.graduated++;
+  let expNote='';
+  if(ok){
+    const award=hqAwardExp(current,HQ_EXP_PER_REVIEW,PLAN_DATE);
+    s.expGained+=award.gained;
+    expNote=award.gained>0
+      ?`<p class="hq-exp-gain">${hqWords(current).expIcon} 育成EXP +${award.gained}</p>`
+      :`<p class="hq-exp-gain">今日のEXPは上限まで集まったよ。すごい！</p>`;
+  }
+  hqMarkStreak(current,'done',PLAN_DATE);
+  s.pos++;
+  if(s.pos<s.items.length){
+    hqShowReviewQuestion();
+    const act=document.querySelector('#hqReviewActions');
+    if(act&&expNote)act.insertAdjacentHTML('beforeend',expNote);
+    return;
+  }
+  const gradNote=s.graduated>0?`<p class="hq-sheet-note">🎓 ${s.graduated}問が卒業！身についたね。</p>`:'';
+  const expTotal=s.expGained>0?`<p class="hq-exp-gain">${hqWords(current).expIcon} 育成EXP 合計 +${s.expGained}</p>`:'';
+  hqSession=null;
+  hqOpenOverlay(
+    `<div class="hq-celebrate"><span class="hq-big-stamp">✓</span>`
+    +`<h3>今日の復習、できたね</h3>`
+    +`<p class="hq-sheet-note">取り組んだこと自体が一歩。おつかれさま。</p>`
+    +`${expTotal}${gradNote}`
+    +`<button type="button" class="hq-main-btn" data-hq="close">ホームへ戻る</button></div>`);
+  renderHomeQuest();
+}
+// ---- 5分着火タイマー ----
+function hqTimerText(ms){
+  const sec=Math.max(0,Math.ceil(ms/1000));
+  return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+}
+function hqStartTimer(){
+  const w=hqWords(current);
+  hqTimer={remainMs:HQ_TIMER_SECONDS*1000,endAt:Date.now()+HQ_TIMER_SECONDS*1000,intervalId:null,running:true};
+  hqOpenOverlay(
+    `<div class="hq-sheet-head"><span class="hq-card-label">⏱ ${w.timerTitle}</span>`
+    +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
+    +`<div class="hq-ring-wrap"><svg class="hq-ring" viewBox="0 0 200 200" aria-hidden="true">`
+    +`<circle class="hq-ring-bg" cx="100" cy="100" r="88"></circle>`
+    +`<circle id="hqRingFill" class="hq-ring-fill" cx="100" cy="100" r="88"></circle></svg>`
+    +`<div class="hq-timer-num" id="hqTimerNum">${hqTimerText(hqTimer.remainMs)}</div></div>`
+    +`<p class="hq-sheet-note">終わったら、続けるか止めるか自分で選べるよ。</p>`
+    +`<button type="button" class="hq-sub-btn" id="hqPauseBtn" data-hq="pause">一時停止</button>`
+    +`<button type="button" class="hq-sub-btn" data-hq="close">戻る</button>`);
+  hqTimerTick();
+  hqTimer.intervalId=setInterval(hqTimerTick,200);
+}
+function hqTimerTick(){
+  if(!hqTimer||!hqTimer.running)return;
+  hqTimer.remainMs=hqTimer.endAt-Date.now();
+  const num=document.querySelector('#hqTimerNum');
+  const ring=document.querySelector('#hqRingFill');
+  if(num)num.textContent=hqTimerText(hqTimer.remainMs);
+  if(ring){
+    const c=2*Math.PI*88;
+    const ratio=Math.max(0,Math.min(1,hqTimer.remainMs/(HQ_TIMER_SECONDS*1000)));
+    ring.style.strokeDasharray=String(c);
+    ring.style.strokeDashoffset=String(c*(1-ratio));
+  }
+  if(hqTimer.remainMs<=0)hqFinishTimer();
+}
+function hqPauseTimer(){
+  if(!hqTimer)return;
+  const btn=document.querySelector('#hqPauseBtn');
+  if(hqTimer.running){
+    hqTimer.running=false;
+    hqTimer.remainMs=Math.max(0,hqTimer.endAt-Date.now());
+    if(btn)btn.textContent='再開する';
+  }else{
+    hqTimer.running=true;
+    hqTimer.endAt=Date.now()+hqTimer.remainMs;
+    if(btn)btn.textContent='一時停止';
+  }
+}
+function hqFinishTimer(){
+  if(hqTimer&&hqTimer.intervalId)clearInterval(hqTimer.intervalId);
+  hqTimer=null;
+  hqMarkStreak(current,'done',PLAN_DATE);
+  const w=hqWords(current);
+  hqOpenOverlay(
+    `<div class="hq-celebrate"><span class="hq-big-stamp">✓</span>`
+    +`<h3>${w.timerDone}</h3>`
+    +`<p class="hq-sheet-note">5分、やり切った。次は自分で選ぼう。</p>`
+    +`<button type="button" class="hq-main-btn" data-hq="timer">もう5分続ける</button>`
+    +`<button type="button" class="hq-sub-btn" data-hq="close">ここまでできた</button>`
+    +`<button type="button" class="hq-sub-btn" data-hq="rest-close">休息する</button></div>`);
+  renderHomeQuest();
+}
+function hqUseRest(){
+  hqMarkStreak(current,'rest',PLAN_DATE);
+  renderHomeQuest();
+}
+// ボタン操作は委譲で受ける（再描画のたびに付け直さない）
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('click',e=>{
+    const btn=e.target&&e.target.closest?e.target.closest('[data-hq]'):null;
+    if(!btn)return;
+    const action=btn.getAttribute('data-hq');
+    if(action==='timer')hqStartTimer();
+    else if(action==='review')hqStartReview();
+    else if(action==='reveal')hqRevealAnswer();
+    else if(action==='ok')hqJudgeReview(true);
+    else if(action==='ng')hqJudgeReview(false);
+    else if(action==='pause')hqPauseTimer();
+    else if(action==='rest')hqUseRest();
+    else if(action==='rest-close'){hqUseRest();hqCloseOverlay();}
+    else if(action==='close')hqCloseOverlay();
+  });
+}
+// 同期で他端末の復習・EXP・ストリークが届いたらホーム表示に反映する。
+// （stepup-sync.js は同一タブ内で書き換えるため storage イベントは発火しない。
+//   成長タブと同じく3秒点検を併用。オーバーレイ表示中は触らない。）
+let hqLastRaw=null;
+function hqRefreshIfChanged(){
+  const screen=document.querySelector('#mission');
+  if(!screen||!screen.classList.contains('active'))return false;
+  const ov=hqOverlay();
+  if(ov&&!ov.classList.contains('hidden'))return false;
+  let raw=null;
+  try{
+    raw=['stepup-review-queue-','stepup-exp-','stepup-streak-']
+      .map(p=>localStorage.getItem(p+current)||'').join('|');
+  }catch(e){return false;}
+  const key=current+'|'+raw;
+  if(key===hqLastRaw)return false;
+  hqLastRaw=key;
+  renderHomeQuest();
+  return true;
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('storage',e=>{
+    if(e.key&&/stepup-(review-queue|exp|streak)-/.test(e.key))hqRefreshIfChanged();
+  });
+  setInterval(hqRefreshIfChanged,3000);
+  window.HomeQuest={hqAddDays,hqLoadQueue,hqDueItems,hqApplyReview,hqLoadExp,hqAwardExp,
+    hqExpLevel,hqLoadStreak,hqMarkStreak,hqWeekDates,hqTimerText,renderHomeQuest,hqRefreshIfChanged};
+}
+// ==== HOME QUEST END ====
+
 growthBack.onclick=()=>show(mission);
 resetTodayBtn.onclick=()=>{if(confirm('今日のチェックとStep Up記録をリセットしますか？')){localStorage.removeItem(key());render();renderGrowth()}};
 
