@@ -2583,8 +2583,9 @@ function ensureLinkShelfCard(){
    <label>URL<input id="linkShelfUrl" type="url" placeholder="https://..."></label>
    <button id="linkShelfAddBtn" type="button">追加</button>
   </div>`;
- const doko=document.querySelector('#dokosutaCard');
- if(doko&&doko.parentNode){doko.parentNode.insertBefore(card,doko.nextSibling)}
+ // 入試対策・実力テスト対策の入口が一番上に来るよう、NotebookLM・どこスタより前に置く（2026-12-16 本人指示）
+ const nb=document.querySelector('#notebookSection');
+ if(nb&&nb.parentNode){nb.parentNode.insertBefore(card,nb)}
  else{document.querySelector('#materials .utility-wrap')?.appendChild(card)}
  card.querySelector('#linkShelfAddBtn').onclick=()=>{
   const nameEl=card.querySelector('#linkShelfName'),urlEl=card.querySelector('#linkShelfUrl');
@@ -2603,7 +2604,12 @@ function renderLinkShelf(){
  const listEl=card.querySelector('#linkShelfList');
  if(!listEl)return;
  const list=getLinks(current);
- listEl.innerHTML=list.length?list.map((link,i)=>`
+ // 勉強ページ（study/iori.html・study/sakuya.html）への入口を先頭に表示する
+ const order=list.map((link,i)=>({link,i})).sort((a,b)=>{
+  const rank=x=>/study\/(iori|sakuya)\.html/.test(String(x.link.url||''))?0:1;
+  return rank(a)-rank(b)||a.i-b.i;
+ });
+ listEl.innerHTML=list.length?order.map(({link,i})=>`
   <div class="link-shelf-row">
    <a class="link-shelf-open link-shelf-open-btn" href="${escapeHtml(link.url||'')}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.name||'リンク')}</a>
    <button type="button" class="link-shelf-delete" data-link-delete="${i}" aria-label="このリンクを削除">✕</button>
