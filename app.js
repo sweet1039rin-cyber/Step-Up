@@ -1,10 +1,12 @@
 const data=window.StepUpData.children;
 const testEvents=window.StepUpData.testEvents;
-// 表示整理（2026-11）: 過去のテスト予定（8月・9月分）を消し、両方の子どもとも
-// 次回の期末テスト（2026-11-16〜18）のみを表示する。data 側の定義をここで差し替える。
-const FINALS_2026_TEST_EVENT={subject:'9教科',title:'期末テスト（11/16〜18）',date:'2026-11-16'};
+// 表示整理（2026-12-16）: 期末テスト（11/16〜18）は終了したため、
+// ホームのカウントダウンを次の目標に差し替える。data 側の定義をここで上書きする。
+// 長男：あいち情報専門学校 入試 2027-01-13（国語・数学＋面接）
+// 次男：課題テスト 2027-01-07・08（範囲はウインタースクール）
 if(testEvents&&typeof testEvents==='object'){
- ['iori','sakuya'].forEach(id=>{testEvents[id]=[{...FINALS_2026_TEST_EVENT}]});
+ testEvents.iori=[{subject:'国語・数学＋面接',title:'入試（1/13）',date:'2027-01-13'}];
+ testEvents.sakuya=[{subject:'ウインタースクール範囲',title:'課題テスト（1/7・8）',date:'2027-01-07'}];
  Object.keys(testEvents).forEach(id=>{if(id!=='iori'&&id!=='sakuya')delete testEvents[id]});
 }
  let checkSyncStop=null,checkSyncKey="",checkSyncRetry=null;
