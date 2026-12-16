@@ -3263,8 +3263,40 @@ function hq2RoundsStats(childId){
   }catch(e){}
   return hq2RoundsFromEntries(entries,childId);
 }
+const HQ2_PAGE_LABELS={
+  ichimon_chu1_english:'英語｜三単現のs',
+  ichimon_chu1_math:'数学｜方程式',
+  ichimon_chu1_science:'理科｜状態変化と密度',
+  ichimon_chu1_science_03:'理科｜溶解度と再結晶',
+  ichimon_chu1_social_geo:'社会｜地理（アジア・ヨーロッパ・アフリカ）',
+  ichimon_chu1_social_heian:'社会｜歴史（平安時代）',
+  ichimon_chu1_vocab:'英語｜英単語・熟語',
+  ichimon_chu3_art:'美術｜鑑賞・色彩・デザイン',
+  ichimon_chu3_english:'英語｜分詞と関係代名詞',
+  ichimon_chu3_finals_art:'美術｜期末テスト範囲',
+  ichimon_chu3_finals_english:'英語｜期末テスト範囲',
+  ichimon_chu3_finals_gika:'技術・家庭｜期末テスト範囲',
+  ichimon_chu3_finals_hoken:'保健体育｜期末テスト範囲',
+  ichimon_chu3_finals_japanese:'国語｜期末テスト範囲',
+  ichimon_chu3_finals_math:'数学｜期末テスト範囲（関数・相似）',
+  ichimon_chu3_finals_music:'音楽｜期末テスト範囲',
+  ichimon_chu3_finals_science:'理科｜期末テスト範囲（力・運動・エネルギー）',
+  ichimon_chu3_finals_social:'社会｜期末テスト範囲（公民）',
+  ichimon_chu3_gika:'技術・家庭｜情報の技術・消費生活',
+  ichimon_chu3_hoken:'保健体育｜保健分野',
+  ichimon_chu3_japanese:'国語｜文法と敬語',
+  ichimon_chu3_math:'数学｜相似な図形',
+  ichimon_chu3_music:'音楽｜楽典と鑑賞',
+  ichimon_chu3_nyushi_japanese_grammar:'国語｜入試対策（文法）',
+  ichimon_chu3_science:'理科｜運動とエネルギー',
+  ichimon_chu3_shindan_english_grammar:'英語｜学習の診断対策（文法）',
+  ichimon_chu3_shindan_japanese_kanbun:'国語｜学習の診断対策（漢文）',
+  ichimon_chu3_shindan_science:'理科｜学習の診断対策',
+  ichimon_chu3_shindan_social_geo:'社会｜学習の診断対策（地理）',
+  ichimon_chu3_social:'社会｜戦後の日本と政治'
+};
 function hq2PageLabel(page){
-  return page.replace(/^ichimon_chu[13]_/,'').replace(/_/g,' ');
+  return HQ2_PAGE_LABELS[page]||page.replace(/^ichimon_chu[13]_/,'').replace(/_/g,' ');
 }
 // ---- ご褒美プレビュー ----
 function hq2NextReward(childId,total){
@@ -3331,7 +3363,7 @@ function hq2RoundsHtml(childId){
   }
   const rows=st.pages.slice(0,8).map(p=>{
     const dots=[1,2,3].map(i=>`<span class="hq2-round-dot${p.count>=i?' filled':''}"></span>`).join('');
-    return`<div class="hq2-round-row"><span class="hq2-round-page">${hqEsc(hq2PageLabel(p.page))}</span>`
+    return`<div class="hq2-round-row"><a class="hq2-round-page" href="study/${hqEsc(p.page)}.html">${hqEsc(hq2PageLabel(p.page))} ›</a>`
       +`<span class="hq2-round-dots">${dots}</span><span>${p.count}回</span></div>`;
   }).join('');
   return`<div class="hq2-rounds"><span class="hq-card-label">🔁 3回チャレンジ</span>`
