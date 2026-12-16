@@ -5,8 +5,14 @@ const testEvents=window.StepUpData.testEvents;
 // 長男：あいち情報専門学校 入試 2027-01-13（国語・数学＋面接）
 // 次男：課題テスト 2027-01-07・08（範囲はウインタースクール）
 if(testEvents&&typeof testEvents==='object'){
- testEvents.iori=[{subject:'国語・数学＋面接',title:'入試（1/13）',date:'2027-01-13'}];
- testEvents.sakuya=[{subject:'ウインタースクール範囲',title:'課題テスト（1/7・8）',date:'2027-01-07'}];
+ testEvents.iori=[
+  {subject:'3年',title:'学年末テスト（1/7）',date:'2027-01-07'},
+  {subject:'国語・数学＋面接',title:'入試（1/13）',date:'2027-01-13'}
+ ];
+ testEvents.sakuya=[
+  {subject:'ウインタースクール範囲',title:'課題テスト（1/7・8）',date:'2027-01-07'},
+  {subject:'1・2年',title:'実力テスト（1/29）',date:'2027-01-29'}
+ ];
  Object.keys(testEvents).forEach(id=>{if(id!=='iori'&&id!=='sakuya')delete testEvents[id]});
 }
  let checkSyncStop=null,checkSyncKey="",checkSyncRetry=null;
