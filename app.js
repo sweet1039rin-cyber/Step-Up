@@ -2545,6 +2545,7 @@ function renderGrowth(){
   achievements.push(`家庭教師 物理　${physicsDone}／${IORI_TUTOR_PHYSICS_TOTAL_DAYS}日完了`);
  }
  achievementList.innerHTML=achievements.length?achievements.map(x=>`<div class="achievement"><i>✓</i><strong>${x}</strong></div>`).join(''):'<div class="empty-state">最初のミッションを完了すると、ここに成長が表示されます。</div>';
+ renderGrowthCoins();
  renderGrowthScores();
 }
 // ==== GROWTH SCORES START (update70: テスト点数・内申を成長タブに表示) ====
@@ -2650,23 +2651,91 @@ function renderGrowthScores(){
 // 同一タブ内で localStorage を直接書き換えるため storage イベントは発火
 // しない（別タブでは発火する）。そのため3秒ごとの点検も併用する。
 let growthScoresLastKey=null,growthScoresLastRaw=null;
+let growthCoinsLastKey=null,growthCoinsLastRaw=null,growthCashoutLastRaw=null;
 function refreshGrowthScoresIfChanged(){
   const screen=document.querySelector('#growth');
   if(!screen||!screen.classList.contains('active'))return false;
   const key='stepup-scores-'+current;
-  let raw=null;
-  try{raw=localStorage.getItem(key);}catch(e){return false;}
-  if(key===growthScoresLastKey&&raw===growthScoresLastRaw)return false;
+  const coinsKey='stepup-coins-'+current;
+  const cashoutKey='stepup-cashout-'+current;
+  let raw=null,coinsRaw=null,cashoutRaw=null;
+  try{raw=localStorage.getItem(key);coinsRaw=localStorage.getItem(coinsKey);cashoutRaw=localStorage.getItem(cashoutKey);}catch(e){return false;}
+  const scoresChanged=!(key===growthScoresLastKey&&raw===growthScoresLastRaw);
+  const coinsChanged=!(coinsKey===growthCoinsLastKey&&coinsRaw===growthCoinsLastRaw&&cashoutRaw===growthCashoutLastRaw);
+  if(!scoresChanged&&!coinsChanged)return false;
   growthScoresLastKey=key;growthScoresLastRaw=raw;
-  renderGrowthScores();
+  growthCoinsLastKey=coinsKey;growthCoinsLastRaw=coinsRaw;growthCashoutLastRaw=cashoutRaw;
+  if(coinsChanged)renderGrowthCoins();
+  if(scoresChanged)renderGrowthScores();
   return true;
 }
 if(typeof window!=='undefined'&&window.addEventListener){
-  window.addEventListener('storage',e=>{if(e.key==='stepup-scores-'+current)refreshGrowthScoresIfChanged();});
+  window.addEventListener('storage',e=>{if(e.key==='stepup-scores-'+current||e.key==='stepup-coins-'+current||e.key==='stepup-cashout-'+current)refreshGrowthScoresIfChanged();});
   setInterval(refreshGrowthScoresIfChanged,3000);
   window.GrowthScores={loadGrowthScores,growthSubjectStats,growthNaishinStats,growthScoresHtml,renderGrowthScores,refreshGrowthScoresIfChanged};
 }
 // ==== GROWTH SCORES END ====
+
+// ==== GROWTH COINS START (update73: コイン残高・今月の目標を成長タブのトップに表示) ====
+// ご褒美ページ（study/rewards_{childId}.html）への導線が遠いため、成長タブの
+// 一番上にコインカードを置く。換金の計算は update72 のご褒美ページと同じ
+// （2コイン=1円、月上限1,000円=2,000コイン、超えた分は翌月に繰り越し）。
+// 換金ボタン自体はご褒美ページ側のまま、ここは表示とリンクのみ。
+// 換金できる残高 = 累計 total − 換金済みコイン合計（total は減らさない）。
+const GROWTH_COIN_RATE=2;
+const GROWTH_COIN_MONTH_MAX=2000;
+function loadGrowthCoins(childId){
+  let total=0,history=[];
+  try{
+    const v=JSON.parse(localStorage.getItem('stepup-coins-'+childId));
+    if(v&&typeof v==='object'){
+      if(typeof v.total==='number'&&v.total>0)total=v.total;
+      if(Array.isArray(v.history))history=v.history;
+    }
+  }catch(e){}
+  let cashouts=[];
+  try{
+    const v=JSON.parse(localStorage.getItem('stepup-cashout-'+childId));
+    if(Array.isArray(v))cashouts=v.filter(e=>e&&typeof e.date==='string'&&typeof e.coins==='number'&&e.coins>0&&typeof e.yen==='number'&&e.yen>0);
+  }catch(e){}
+  return{total,history,cashouts};
+}
+function growthCoinsStats(childId,ym){
+  const data=loadGrowthCoins(childId);
+  const used=data.cashouts.reduce((sum,e)=>sum+e.coins,0);
+  const balance=Math.max(0,data.total-used);
+  const month=ym||PLAN_DATE.slice(0,7);
+  let monthCoins=0;
+  data.history.forEach(e=>{if(e&&typeof e.date==='string'&&e.date.indexOf(month)===0&&typeof e.amount==='number')monthCoins+=e.amount;});
+  return{
+    total:data.total,
+    balance,
+    yen:Math.floor(balance/GROWTH_COIN_RATE),
+    monthCoins,
+    percent:Math.min(100,Math.round(monthCoins/GROWTH_COIN_MONTH_MAX*100)),
+    remaining:Math.max(0,GROWTH_COIN_MONTH_MAX-monthCoins),
+    achieved:monthCoins>=GROWTH_COIN_MONTH_MAX
+  };
+}
+function growthCoinsHtml(childId){
+  const st=growthCoinsStats(childId);
+  const goal=st.achieved
+    ?'🎉 今月は上限の1,000円分を達成したよ！超えた分は来月に繰り越されるから、貯め続けていいよ'
+    :'あと'+st.remaining+'コインで上限の1,000円';
+  return`<p class="gc-balance">🪙 換金できる残高：<strong>${st.balance}コイン</strong> → <strong>${st.yen}円</strong></p>`
+    +`<p class="gc-note">今月あつめた分：${st.monthCoins}コイン（月上限${GROWTH_COIN_MONTH_MAX}コイン）</p>`
+    +`<div class="gc-bar"><div class="gc-fill" style="width:${st.percent}%"></div></div>`
+    +`<p class="gc-goal">${goal}</p>`
+    +`<a class="gc-link" href="study/rewards_${childId}.html">🎁 ご褒美ページを開く</a>`;
+}
+function renderGrowthCoins(){
+  const box=document.querySelector('#growthCoins');
+  if(box)box.innerHTML=growthCoinsHtml(current);
+}
+if(typeof window!=='undefined'){
+  window.GrowthCoins={loadGrowthCoins,growthCoinsStats,growthCoinsHtml,renderGrowthCoins};
+}
+// ==== GROWTH COINS END ====
 growthBack.onclick=()=>show(mission);
 resetTodayBtn.onclick=()=>{if(confirm('今日のチェックとStep Up記録をリセットしますか？')){localStorage.removeItem(key());render();renderGrowth()}};
 

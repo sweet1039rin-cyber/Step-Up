@@ -22,6 +22,14 @@
 .growth-scores .gs-fill{height:100%;border-radius:999px}
 .growth-scores .gs-h3{margin:1.1em 0 .2em}
 .growth-scores .gs-link{display:inline-block;margin-top:14px;padding:12px 20px;border:2px solid currentColor;border-radius:999px;font-weight:700;text-decoration:none;color:inherit}
+/* 成長タブ「コイン・ご褒美」カード（update73）。styles.css を触らずここで完結させる */
+.growth-coins .gc-balance{margin:.2em 0;font-size:1.05rem}
+.growth-coins .gc-balance strong{font-size:1.35rem}
+.growth-coins .gc-note{margin:.4em 0}
+.growth-coins .gc-bar{height:16px;background:rgba(127,127,127,.25);border-radius:999px;overflow:hidden;margin-top:4px}
+.growth-coins .gc-fill{height:100%;border-radius:999px;background:#f0b429}
+.growth-coins .gc-goal{margin:.4em 0;font-weight:700}
+.growth-coins .gc-link{display:inline-block;margin-top:10px;padding:12px 20px;border:2px solid currentColor;border-radius:999px;font-weight:700;text-decoration:none;color:inherit}
 </style>
 </head>
 <body>
@@ -306,6 +314,7 @@
 <section id="growth" class="screen utility-page growth-page">
  <header class="appbar"><button id="growthBack">←</button><div><b>GROWTH</b><span id="growthPerson">成長記録</span></div><button id="resetTodayBtn">↻</button></header>
  <main class="utility-wrap">
+  <section class="utility-card growth-coins-card"><div class="card-title"><span>🪙</span><h2>コイン・ご褒美</h2></div><div id="growthCoins" class="growth-coins"></div></section>
   <section class="utility-hero growth-hero"><img src="assets/sakuya/sakuya_growth_header.png" alt="" class="sakuya-hero-image sakuya-growth-hero-image"><small>YOUR PROGRESS</small><h1>昨日の自分より、<br>一歩前へ。</h1><p>点数だけではなく、続けたこと・挑戦したことを記録します。</p></section>
   <section id="voiceCoach" class="voice-coach-card">
    <div class="voice-heading"><img src="assets/sakuya/owl_voice.png" alt="AIコーチのフクロウ君" class="sakuya-ai-coach-image"><span class="voice-heading-text"><small>AI VOICE COACH</small><h2>今日の頑張りを記録</h2></span></div>
@@ -508,7 +517,7 @@
 <script src="data/teacherComments.js?v=1"></script>
  <script type="module" src="firebase-config.js"></script>
  <script type="module" src="firebase-sync.js?v=93"></script>
-<script src="app.js?v=120"></script>
+<script src="app.js?v=121"></script>
 <script src="stepup-sync.js?v=2"></script>
  <script type="module" src="login.js"></script>
 </body>
