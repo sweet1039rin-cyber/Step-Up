@@ -44,6 +44,7 @@ input[type=text],input[type=date]{width:100%;font-family:inherit;font-size:1.15r
 .score-row input{flex:1;width:100%;font-family:inherit;font-size:1.25rem;font-weight:700;text-align:center;
  padding:12px 6px;border:3px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .score-row .ten{flex:0 0 auto;color:#54677a}
+.score-row .full-note{flex:0 0 auto;color:var(--accent-dark);font-weight:700;font-size:.92rem;background:var(--soft);border:2px solid var(--accent);border-radius:999px;padding:2px 10px}
 .bigbtn{display:block;width:100%;font-family:inherit;font-size:1.25rem;font-weight:700;padding:18px 10px;border-radius:14px;
  border:3px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;min-height:64px;margin-top:16px;-webkit-tap-highlight-color:transparent}
 .bigbtn:active{transform:scale(.98)}
@@ -111,6 +112,27 @@ function getChild(){
   return m?m[1]:null;
 }
 var CHILD=getChild();
+/* 満点（2026-12-16 本人指示）: 朔埜の音楽・美術・技術家庭は50点満点。
+   それ以外（壱凰の全教科・朔埜の他教科）は100点満点。
+   保存形式は従来どおり点数のみで、満点は子ども＋教科から判定する。
+   既存データで50点満点教科に50を超える値が入っていた場合は、
+   勝手に書き換えず、その記録だけ100点満点として扱う（割合換算・表示とも）。 */
+var HALF_SCORE_SUBJECTS=['音楽','美術','技術家庭'];
+function subjectFullScore(subject){
+  return (CHILD==='sakuya'&&HALF_SCORE_SUBJECTS.indexOf(subject)>=0)?50:100;
+}
+function recordFullScore(subject,value){
+  var full=subjectFullScore(subject);
+  if(full===50&&typeof value==='number'&&value>50)return 100;
+  return full;
+}
+function scorePercent(subject,value){
+  return value/recordFullScore(subject,value)*100;
+}
+function fmtScore(subject,value){
+  var full=recordFullScore(subject,value);
+  return full===100?value+'点':value+'/'+full+'点';
+}
 function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function el(id){return document.getElementById(id);}
@@ -189,15 +211,18 @@ function addOrUpdateTest(input){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return{ok:false,error:'テストの日付を入れてね'};
   var entered=Object.keys(scores);
   if(entered.length===0)return{ok:false,error:'点数を1教科以上入れてね'};
-  for(var i=0;i<entered.length;i++){
-    var v=scores[entered[i]];
-    if(v<0||v>100)return{ok:false,error:entered[i]+'の点数は0〜100で入れてね'};
-  }
   var data=loadData();
   var entry=null;
   if(input.id){
     for(var j=0;j<data.tests.length;j++){if(data.tests[j].id===input.id)entry=data.tests[j];}
     if(!entry)return{ok:false,error:'直すテストが見つからなかったよ'};
+  }
+  for(var i=0;i<entered.length;i++){
+    var v=scores[entered[i]];
+    var full=subjectFullScore(entered[i]);
+    /* 既存の記録をそのまま保存し直す場合は、旧データの値を弾かない */
+    var unchanged=entry&&entry.scores&&entry.scores[entered[i]]===v;
+    if(v<0||(v>full&&!unchanged))return{ok:false,error:entered[i]+'の点数は0〜'+full+'で入れてね（'+full+'点満点）'};
   }
   var dup=data.tests.some(function(t){return t.name===name&&t.date===date&&(!entry||t.id!==entry.id);});
   if(dup)return{ok:false,error:'同じ名前と日付のテストがもう入っているよ。直すときは履歴の「直す」からどうぞ'};
@@ -271,17 +296,21 @@ function subjectStats(data){
   var tests=sortedTests(data);
   var stats=SUBJECTS.map(function(s){
     var vals=[];
-    tests.forEach(function(t){if(typeof t.scores[s]==='number')vals.push({date:t.date,score:t.scores[s]});});
+    tests.forEach(function(t){if(typeof t.scores[s]==='number')vals.push({date:t.date,score:t.scores[s],full:recordFullScore(s,t.scores[s]),pct:scorePercent(s,t.scores[s])});});
     if(vals.length===0)return{subject:s,count:0};
-    var sum=vals.reduce(function(a,v){return a+v.score;},0);
     var latest=vals[vals.length-1];
     var prev=vals.length>=2?vals[vals.length-2]:null;
+    var avgPct=vals.reduce(function(a,v){return a+v.pct;},0)/vals.length;
+    var full=subjectFullScore(s);
     return{
-      subject:s,count:vals.length,
-      latest:latest.score,latestDate:latest.date,
-      average:Math.round(sum/vals.length*10)/10,
+      subject:s,count:vals.length,full:full,
+      latest:latest.score,latestFull:latest.full,latestDate:latest.date,latestPct:latest.pct,
+      /* average は割合換算の平均（100点換算）。averageScore は満点スケールでの平均 */
+      average:Math.round(avgPct*10)/10,
+      averageScore:Math.round(avgPct*full/100*10)/10,
       prev:prev?prev.score:null,
-      delta:prev?latest.score-prev.score:null,
+      delta:(prev&&prev.full===latest.full)?latest.score-prev.score:null,
+      deltaPct:prev?Math.round((latest.pct-prev.pct)*10)/10:null,
       weak:false
     };
   });
@@ -332,19 +361,20 @@ function renderStats(){
   }else{
     var weakNames=withData.filter(function(s){return s.weak;}).map(function(s){return s.subject;});
     if(weakNames.length>0){
-      html+='<p>いまの苦手かも：<strong>'+esc(weakNames.join('・'))+'</strong>（平均点が低めの教科）</p>';
+      html+='<p>いまの苦手かも：<strong>'+esc(weakNames.join('・'))+'</strong>（割合で見て平均が低めの教科）</p>';
     }else if(withData.length>=3){
       html+='<p><strong>バランスよく取れてるね！</strong>この調子でいこう。</p>';
     }
     stats.forEach(function(s){
       if(s.count===0)return;
+      var avgText=s.full===100?('平均 '+s.average+'点'):('平均 '+s.averageScore+'/'+s.full+'点');
       html+='<div class="stat-row"><div class="stat-head">'
         +'<span class="stat-name">'+esc(s.subject)+'</span>'
-        +'<span class="stat-latest">'+s.latest+'点</span>'
+        +'<span class="stat-latest">'+fmtScore(s.subject,s.latest)+'</span>'
         +deltaHtml(s.delta)
-        +'<span class="stat-sub">平均 '+s.average+'点（'+s.count+'回分）</span>'
+        +'<span class="stat-sub">'+avgText+'（'+s.count+'回分）</span>'
         +(s.weak?'<span class="weak-badge">苦手かも</span>':'')
-        +'</div><div class="bar-track"><div class="bar-fill" style="width:'+s.latest+'%;background:'+barColor(s.latest)+'"></div></div></div>';
+        +'</div><div class="bar-track"><div class="bar-fill" style="width:'+Math.min(100,s.latestPct)+'%;background:'+barColor(s.latestPct)+'"></div></div></div>';
     });
   }
   var ns=naishinStats(data);
@@ -375,12 +405,13 @@ function renderHistory(){
   }else{
     tests.forEach(function(t){
       var entered=SUBJECTS.filter(function(s){return typeof t.scores[s]==='number';});
-      var avg=entered.length?Math.round(entered.reduce(function(a,s){return a+t.scores[s];},0)/entered.length*10)/10:0;
+      var hasHalf=entered.some(function(s){return recordFullScore(s,t.scores[s])!==100;});
+      var avg=entered.length?Math.round(entered.reduce(function(a,s){return a+scorePercent(s,t.scores[s]);},0)/entered.length*10)/10:0;
       html+='<div class="hist-row"><div class="hist-head">'
         +'<span class="hist-name">'+esc(t.name)+'</span>'
         +'<span class="hist-date">'+esc(t.date)+'</span>'
-        +'<span class="hist-avg">平均 '+avg+'点</span></div>'
-        +'<div class="hist-scores">'+entered.map(function(s){return esc(s)+' '+t.scores[s];}).join('／')+'</div>'
+        +'<span class="hist-avg">平均 '+avg+'点'+(hasHalf?'（100点換算）':'')+'</span></div>'
+        +'<div class="hist-scores">'+entered.map(function(s){var f=recordFullScore(s,t.scores[s]);return esc(s)+' '+t.scores[s]+(f!==100?'/'+f:'');}).join('／')+'</div>'
         +'<div class="hist-btns">'
         +'<button type="button" class="btn-edit" data-action="edit-test" data-id="'+esc(t.id)+'">✏️ 直す</button>'
         +'<button type="button" class="btn-del" data-action="del-test" data-id="'+esc(t.id)+'">🗑 消す</button>'
@@ -577,9 +608,12 @@ function renderApp(){
   document.body.className=CHILD;
   document.title=info.grade+' '+info.name+' テストの点数と内申ミッション｜Step Up';
   var scoreRows=SUBJECTS.map(function(s,i){
+    var full=subjectFullScore(s);
     return'<div class="score-row"><span class="sname">'+s+'</span>'
-      +'<input id="score'+i+'" type="number" inputmode="numeric" min="0" max="100" placeholder="—">'
-      +'<span class="ten">点</span></div>';
+      +'<input id="score'+i+'" type="number" inputmode="numeric" min="0" max="'+full+'" placeholder="—">'
+      +'<span class="ten">点</span>'
+      +(full!==100?'<span class="full-note">'+full+'点満点</span>':'')
+      +'</div>';
   }).join('');
   var nameChips=TEST_NAME_CANDIDATES.map(function(n){
     return'<button type="button" class="chip" data-action="test-name" data-name="'+n+'">'+n+'</button>';
@@ -597,7 +631,7 @@ function renderApp(){
     +'<input id="testName" type="text" placeholder="例：期末テスト">'
     +'<label class="flabel">テストの日付</label>'
     +'<input id="testDate" type="date">'
-    +'<label class="flabel">教科ごとの点数（0〜100点。分からない教科は空らんでOK）</label>'
+    +'<label class="flabel">教科ごとの点数（分からない教科は空らんでOK）</label>'
     +'<div class="score-grid">'+scoreRows+'</div>'
     +'<button type="button" class="bigbtn" id="saveTestBtn" data-action="save-test">💾 テストの点数を保存する（+50コイン）</button>'
     +'<button type="button" class="subbtn" id="cancelEditBtn" data-action="cancel-edit" style="display:none">直すのをやめる</button>'
@@ -633,6 +667,7 @@ window.ScoresApp={
   addOrUpdateTest:addOrUpdateTest,deleteTest:deleteTest,
   saveNaishinTerm:saveNaishinTerm,deleteNaishinTerm:deleteNaishinTerm,
   subjectStats:subjectStats,naishinStats:naishinStats,sortedTests:sortedTests,
+  subjectFullScore:subjectFullScore,recordFullScore:recordFullScore,scorePercent:scorePercent,fmtScore:fmtScore,
   refreshFromStorageIfChanged:refreshFromStorageIfChanged
 };
 </script>
