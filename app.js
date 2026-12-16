@@ -3080,7 +3080,7 @@ function hqShowReviewQuestion(){
   const it=s.items[s.pos];
   const dots=s.items.map((_,i)=>`<span class="hq-dot${i<s.pos?' done':i===s.pos?' now':''}"></span>`).join('');
   hqOpenOverlay(
-    `<div class="hq-sheet-head"><span class="hq-card-label">📚 今日の復習 ${s.pos+1} / ${s.items.length}</span>`
+    `<div class="hq-sheet-head"><span class="hq-card-label">📚 今日の復習 ${s.pos+1} / ${s.items.length}${hqTimer&&hqTimer.running?'　⏱ <span id="hqTimerNum"></span>':''}</span>`
     +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
     +`<div class="hq-dots">${dots}</div>`
     +`<p class="hq-q-subject">${hqEsc(it.subject||'復習')}</p>`
@@ -3139,21 +3139,32 @@ function hqTimerText(ms){
   return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
 }
 function hqStartTimer(){
-  const w=hqWords(current);
+  // update95: 押したら選ぶ画面を挟まず、そのまま問題へ。
+  // 復習キューがあればその場で開始（タイマーは並行して動く）。
+  // なければ一問一答ページへ直接移動し、タイマーは終了時刻を保存して
+  // ホームに戻ったときに終了の選択肢を出す。
   const totalMs=hqTimerSeconds(current)*1000;
   hqTimer={remainMs:totalMs,totalMs:totalMs,endAt:Date.now()+totalMs,intervalId:null,running:true};
-  hqOpenOverlay(
-    `<div class="hq-sheet-head"><span class="hq-card-label">⏱ ${w.timerTitle}</span>`
-    +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
-    +`<div class="hq-ring-wrap"><svg class="hq-ring" viewBox="0 0 200 200" aria-hidden="true">`
-    +`<circle class="hq-ring-bg" cx="100" cy="100" r="88"></circle>`
-    +`<circle id="hqRingFill" class="hq-ring-fill" cx="100" cy="100" r="88"></circle></svg>`
-    +`<div class="hq-timer-num" id="hqTimerNum">${hqTimerText(hqTimer.remainMs)}</div></div>`
-    +`<p class="hq-sheet-note">終わったら、<br>続けるか止めるか自分で選べるよ。</p>`
-    +`<button type="button" class="hq-sub-btn" id="hqPauseBtn" data-hq="pause">一時停止</button>`
-    +`<button type="button" class="hq-sub-btn" data-hq="close">戻る</button>`);
-  hqTimerTick();
-  hqTimer.intervalId=setInterval(hqTimerTick,200);
+  try{localStorage.setItem('stepup-warmup-'+current,JSON.stringify({endAt:hqTimer.endAt,minutes:hqWords(current).timerMin}))}catch(e){}
+  const due=hqDueItems(hqLoadQueue(current),PLAN_DATE);
+  if(due.length){
+    hqSession={items:due,pos:0,expGained:0,graduated:0};
+    hqShowReviewQuestion();
+    hqTimerTick();
+    hqTimer.intervalId=setInterval(hqTimerTick,200);
+    return;
+  }
+  const page=current==='iori'?'study/ichimon_chu3_math.html':'study/ichimon_chu1_math.html';
+  window.location.href=page;
+}
+function hqCheckWarmupReturn(){
+  // 一問一答から戻ってきたとき、タイマーが終わっていれば選択肢を出す
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem('stepup-warmup-'+current)||'null')}catch(e){}
+  if(!saved||!saved.endAt)return;
+  if(Date.now()<saved.endAt)return;
+  try{localStorage.removeItem('stepup-warmup-'+current)}catch(e){}
+  hqFinishTimer();
 }
 function hqTimerTick(){
   if(!hqTimer||!hqTimer.running)return;
@@ -3185,13 +3196,14 @@ function hqPauseTimer(){
 function hqFinishTimer(){
   if(hqTimer&&hqTimer.intervalId)clearInterval(hqTimer.intervalId);
   hqTimer=null;
+  try{localStorage.removeItem('stepup-warmup-'+current)}catch(e){}
   hqMarkStreak(current,'done',PLAN_DATE);
   const w=hqWords(current);
   hqOpenOverlay(
     `<div class="hq-celebrate"><span class="hq-big-stamp">✓</span>`
     +`<h3>${w.timerDone}</h3>`
     +`<p class="hq-sheet-note">${w.timerMin}分、やり切った。<br>次は自分で選ぼう。</p>`
-    +`<button type="button" class="hq-main-btn" data-hq="timer">もう${w.timerMin}分続ける</button>`
+    +`<button type="button" class="hq-main-btn" data-hq="timer-continue">もう${w.timerMin}分続ける</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="close">ここまでできた</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="rest-close">休息する</button></div>`);
   renderHomeQuest();
@@ -3207,6 +3219,13 @@ if(typeof document!=='undefined'&&document.addEventListener){
     if(!btn)return;
     const action=btn.getAttribute('data-hq');
     if(action==='timer')hqStartTimer();
+    else if(action==='timer-continue'){
+      const totalMs=hqTimerSeconds(current)*1000;
+      hqTimer={remainMs:totalMs,totalMs:totalMs,endAt:Date.now()+totalMs,intervalId:null,running:true};
+      try{localStorage.setItem('stepup-warmup-'+current,JSON.stringify({endAt:hqTimer.endAt,minutes:hqWords(current).timerMin}))}catch(e){}
+      if(hqSession){hqShowReviewQuestion();hqTimerTick();hqTimer.intervalId=setInterval(hqTimerTick,200);}
+      else hqStartTimer();
+    }
     else if(action==='review')hqStartReview();
     else if(action==='reveal')hqRevealAnswer();
     else if(action==='ok')hqJudgeReview(true);
@@ -3214,7 +3233,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
     else if(action==='pause')hqPauseTimer();
     else if(action==='rest')hqUseRest();
     else if(action==='rest-close'){hqUseRest();hqCloseOverlay();}
-    else if(action==='close')hqCloseOverlay();
+    else if(action==='close'){try{localStorage.removeItem('stepup-warmup-'+current)}catch(e){}hqCloseOverlay();}
   });
 }
 // 同期で他端末の復習・EXP・ストリークが届いたらホーム表示に反映する。
@@ -3242,7 +3261,7 @@ if(typeof window!=='undefined'&&window.addEventListener){
   window.addEventListener('storage',e=>{
     if(e.key&&/stepup-(review-queue|exp|streak|cheer|goal)-/.test(e.key))hqRefreshIfChanged();
   });
-  setInterval(hqRefreshIfChanged,3000);
+  setInterval(()=>{hqRefreshIfChanged();const sc=document.querySelector('#mission');const ov=hqOverlay();if(sc&&sc.classList.contains('active')&&(!ov||ov.classList.contains('hidden')))hqCheckWarmupReturn();},3000);
   window.HomeQuest={hqAddDays,hqLoadQueue,hqDueItems,hqApplyReview,hqLoadExp,hqAwardExp,
     hqExpLevel,hqLoadStreak,hqMarkStreak,hqWeekDates,hqTimerText,renderHomeQuest,hqRefreshIfChanged};
 }
