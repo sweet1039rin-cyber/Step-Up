@@ -2641,6 +2641,21 @@ function renderGrowth(){
 // 同じロジック（テストは平均75未満の低い2教科、内申は評定2以下）。
 const GROWTH_SCORE_SUBJECTS=['国語','数学','英語','理科','社会','音楽','美術','保健体育','技術家庭'];
 const GROWTH_SCORE_TERMS=['1学期','2学期','3学期'];
+// 満点（2026-12-16 本人指示）: 朔埜の音楽・美術・技術家庭は50点満点、他は100点満点。
+// scores.html と同じ判定。既存データで50を超える値はその記録だけ100点満点として扱う。
+const GROWTH_HALF_SCORE_SUBJECTS=['音楽','美術','技術家庭'];
+function growthSubjectFullScore(childId,subject){
+  return (childId==='sakuya'&&GROWTH_HALF_SCORE_SUBJECTS.includes(subject))?50:100;
+}
+function growthRecordFullScore(childId,subject,value){
+  const full=growthSubjectFullScore(childId,subject);
+  if(full===50&&typeof value==='number'&&value>50)return 100;
+  return full;
+}
+function growthFmtScore(childId,subject,value){
+  const full=growthRecordFullScore(childId,subject,value);
+  return full===100?`${value}点`:`${value}/${full}点`;
+}
 function growthScoresEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function loadGrowthScores(childId){
   try{
@@ -2653,19 +2668,26 @@ function loadGrowthScores(childId){
   }catch(e){}
   return{tests:[],naishin:{}};
 }
-function growthSubjectStats(data){
+function growthSubjectStats(data,childId){
   const tests=data.tests.map((t,i)=>({t,i}))
     .sort((a,b)=>a.t.date!==b.t.date?(a.t.date<b.t.date?-1:1):a.i-b.i)
     .map(x=>x.t);
   const stats=GROWTH_SCORE_SUBJECTS.map(s=>{
     const vals=[];
-    tests.forEach(t=>{if(t.scores&&typeof t.scores[s]==='number')vals.push(t.scores[s]);});
+    tests.forEach(t=>{if(t.scores&&typeof t.scores[s]==='number'){
+      const full=growthRecordFullScore(childId,s,t.scores[s]);
+      vals.push({score:t.scores[s],full,pct:t.scores[s]/full*100});
+    }});
     if(!vals.length)return{subject:s,count:0,weak:false};
     const latest=vals[vals.length-1];
     const prev=vals.length>=2?vals[vals.length-2]:null;
-    return{subject:s,count:vals.length,latest,
-      average:Math.round(vals.reduce((a,v)=>a+v,0)/vals.length*10)/10,
-      delta:prev===null?null:latest-prev,weak:false};
+    const avgPct=vals.reduce((a,v)=>a+v.pct,0)/vals.length;
+    const full=growthSubjectFullScore(childId,s);
+    return{subject:s,count:vals.length,full,latest:latest.score,latestFull:latest.full,latestPct:latest.pct,
+      // average は割合換算の平均（100点換算）。averageScore は満点スケールでの平均
+      average:Math.round(avgPct*10)/10,
+      averageScore:Math.round(avgPct*full/100*10)/10,
+      delta:(prev&&prev.full===latest.full)?latest.score-prev.score:null,weak:false};
   });
   const withData=stats.filter(s=>s.count>0);
   if(withData.length>=3){
@@ -2701,7 +2723,7 @@ function growthDeltaHtml(delta){
 function growthScoresHtml(childId){
   const data=loadGrowthScores(childId);
   const link=`<a class="gs-link" href="study/scores.html?child=${childId}">🎯 点数・内申を入力する</a>`;
-  const stats=growthSubjectStats(data);
+  const stats=growthSubjectStats(data,childId);
   const withData=stats.filter(s=>s.count>0);
   const ns=growthNaishinStats(data);
   if(!withData.length&&!ns.termTotals.length){
@@ -2710,11 +2732,12 @@ function growthScoresHtml(childId){
   let html='';
   if(withData.length){
     const weakNames=withData.filter(s=>s.weak).map(s=>s.subject);
-    if(weakNames.length)html+=`<p class="gs-note">いまの苦手かも：<strong>${growthScoresEsc(weakNames.join('・'))}</strong>（平均点が低めの教科）</p>`;
+    if(weakNames.length)html+=`<p class="gs-note">いまの苦手かも：<strong>${growthScoresEsc(weakNames.join('・'))}</strong>（割合で見て平均が低めの教科）</p>`;
     else if(withData.length>=3)html+='<p class="gs-note"><strong>バランスよく取れてるね！</strong>この調子でいこう。</p>';
     stats.forEach(s=>{
       if(!s.count)return;
-      html+=`<div class="gs-row"><div class="gs-head"><span class="gs-name">${growthScoresEsc(s.subject)}</span><span class="gs-latest">${s.latest}点</span>${growthDeltaHtml(s.delta)}<span class="gs-sub">平均 ${s.average}点（${s.count}回分）</span>${s.weak?'<span class="gs-weak">苦手かも</span>':''}</div><div class="gs-bar"><div class="gs-fill" style="width:${s.latest}%;background:${growthBarColor(s.latest)}"></div></div></div>`;
+      const avgText=s.full===100?`平均 ${s.average}点`:`平均 ${s.averageScore}/${s.full}点`;
+      html+=`<div class="gs-row"><div class="gs-head"><span class="gs-name">${growthScoresEsc(s.subject)}</span><span class="gs-latest">${growthFmtScore(childId,s.subject,s.latest)}</span>${growthDeltaHtml(s.delta)}<span class="gs-sub">${avgText}（${s.count}回分）</span>${s.weak?'<span class="gs-weak">苦手かも</span>':''}</div><div class="gs-bar"><div class="gs-fill" style="width:${Math.min(100,s.latestPct)}%;background:${growthBarColor(s.latestPct)}"></div></div></div>`;
     });
   }
   if(ns.termTotals.length){
