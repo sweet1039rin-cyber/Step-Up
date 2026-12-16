@@ -2910,7 +2910,9 @@ function renderHomeQuest(){
   const w=hqWords(current);
   box.className='home-quest'+(current==='sakuya'?' hq-sakuya':'');
   box.innerHTML=
-    `<button type="button" class="hq-timer-btn" data-hq="timer">`
+    // 長男側は既存テーマのSUエンブレム＋金の細線を頭に置く（update75）
+    (current!=='sakuya'&&typeof championEmblemLineHTML==='function'?championEmblemLineHTML():'')
+    +`<button type="button" class="hq-timer-btn" data-hq="timer">`
     +`<span class="hq-timer-btn-main">⏱ ${w.timerBtn}</span>`
     +`<span class="hq-timer-btn-sub">${w.timerSub}</span></button>`
     +`<div class="hq-grid">`
