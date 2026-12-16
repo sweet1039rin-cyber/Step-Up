@@ -2510,7 +2510,7 @@ function defaultLinks(childId){
    {name:'NotebookLM 英語',url:nb.english},
    {name:'NotebookLM 数学',url:nb.math},
    {name:'NotebookLM 理科',url:nb.science},
-   {name:'📚 1月の実力テスト対策',url:'study/sakuya.html'}
+   {name:'❄️ 課題テスト対策（1/7・8）',url:'study/sakuya.html'}
   ];
  }
  // 壱凰の勉強ページは入試対策が主役になったため、入口の名前も実態に合わせる（update58）
@@ -2527,12 +2527,12 @@ function migrateIoriStudyLinkName(childId,list){
   if(!link||typeof link!=='object')return;
   const url=String(link.url||'').trim().replace(/^\.\//,'');
   const name=String(link.name||'').trim().replace(/\s+/g,'');
-  if(childId==='iori'&&(url==='study/iori.html'||url.endsWith('/study/iori.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策')){
+  if(childId==='iori'&&(url==='study/iori.html'||url.endsWith('/study/iori.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策'||name==='📚 1月の実力テスト対策'||name==='1月の実力テスト対策')){
    link.name='🎓 入試対策・勉強ページ';
    changed=true;
   }
-  if(childId==='sakuya'&&(url==='study/sakuya.html'||url.endsWith('/study/sakuya.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策')){
-   link.name='📚 1月の実力テスト対策';
+  if(childId==='sakuya'&&(url==='study/sakuya.html'||url.endsWith('/study/sakuya.html'))&&(name==='📚期末テスト対策'||name==='期末テスト対策'||name==='📚 1月の実力テスト対策'||name==='1月の実力テスト対策')){
+   link.name='❄️ 課題テスト対策（1/7・8）';
    changed=true;
   }
  });
