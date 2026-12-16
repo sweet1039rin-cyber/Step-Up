@@ -4846,13 +4846,16 @@ const WINTER_2026_SAKUYA_SEED_ITEMS=[
 ];
 function seedWinter2026Sakuya(){
  try{
-  if(localStorage.getItem(WINTER_2026_SAKUYA_SEED_FLAG_KEY))return;
+  // フラグが立っていても、冬課題が実際に入っていなければ入れ直す
+  // （同期の上書き等で消えた端末でも進捗グラフが出るように。2026-12-16）
   const now=new Date().toISOString();
   const childId='sakuya';
   const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
   const customs=getCustomAssignments(childId);
+  let added=0;
   WINTER_2026_SAKUYA_SEED_ITEMS.forEach((def,index)=>{
    if(existingTitles.has(def.title))return;
+   added++;
    const entry={
     id:`sakuya-custom-winter2026-${index+1}`,subject:def.subject,title:def.title,scope:def.scope,
     deadline:def.deadline,category:'',status:'not-started',done:false,
@@ -4864,7 +4867,7 @@ function seedWinter2026Sakuya(){
    customs.push(entry);
    existingTitles.add(def.title);
   });
-  saveCustomAssignments(childId,customs);
+  if(added)saveCustomAssignments(childId,customs);
   localStorage.setItem(WINTER_2026_SAKUYA_SEED_FLAG_KEY,'true');
  }catch(e){console.error('冬休み課題の自動登録に失敗しました',e)}
 }
@@ -5094,13 +5097,16 @@ const WINTER_2026_IORI_SEED_ITEMS=[
 ];
 function seedWinter2026Iori(){
  try{
-  if(localStorage.getItem(WINTER_2026_IORI_SEED_FLAG_KEY))return;
+  // フラグが立っていても、冬課題が実際に入っていなければ入れ直す
+  // （同期の上書き等で消えた端末でも進捗グラフが出るように。2026-12-16）
   const now=new Date().toISOString();
   const childId='iori';
   const existingTitles=new Set(ProgressEngine.getAll(childId).map(it=>it.title));
   const customs=getCustomAssignments(childId);
+  let added=0;
   WINTER_2026_IORI_SEED_ITEMS.forEach((def,index)=>{
    if(existingTitles.has(def.title))return;
+   added++;
    const entry={
     id:`iori-custom-winter2026-${index+1}`,subject:def.subject,title:def.title,scope:def.scope,
     deadline:def.deadline,category:'',status:'not-started',done:false,
@@ -5112,7 +5118,7 @@ function seedWinter2026Iori(){
    customs.push(entry);
    existingTitles.add(def.title);
   });
-  saveCustomAssignments(childId,customs);
+  if(added)saveCustomAssignments(childId,customs);
   localStorage.setItem(WINTER_2026_IORI_SEED_FLAG_KEY,'true');
  }catch(e){console.error('冬休み課題の自動登録に失敗しました',e)}
 }
