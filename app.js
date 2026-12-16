@@ -2870,7 +2870,7 @@ const HQ_EXP_PER_REVIEW=5;
 const HQ_EXP_DAILY_CAP=30;
 const HQ_EXP_LEVEL_STEP=100;
 const HQ_REVIEW_MAX=3;
-const HQ_TIMER_SECONDS={iori:600,sakuya:300}; // 長男は10分、次男は5分
+const HQ_TIMER_SECONDS={iori:900,sakuya:300}; // 長男は15分（2026-12-16に10分から変更）、次男は5分
 function hqTimerSeconds(childId){return HQ_TIMER_SECONDS[childId]||300;}
 function hqEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function hqAddDays(dateStr,n){
@@ -2979,8 +2979,8 @@ function hqWords(childId){
     reviewSub:'リトライ練習で、できるを増やそう',
     streakHead:'トレーニングログ',expIcon:'🏀'};
   return{
-    timerBtn:'まずは10分だけ',timerSub:'10分だけ、やってみよう。<br>それで十分な一歩',timerMin:10,
-    timerTitle:'まずは10分だけ',timerDone:'今日の一歩、できたね',
+    timerBtn:'まずは15分だけ',timerSub:'15分だけ、やってみよう。<br>それで十分な一歩',timerMin:15,
+    timerTitle:'まずは15分だけ',timerDone:'今日の一歩、できたね',
     reviewSub:'できる問題を増やそう',
     streakHead:'積み重ねた一歩',expIcon:'⭐'};
 }
