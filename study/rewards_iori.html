@@ -92,11 +92,17 @@ select,input[type="text"],input[type="number"]{font-size:1rem;padding:10px 12px;
 
 <h2>💰 お小遣い換算</h2>
 <div class="qbox">
-<p>いままでの累計：<strong><span id="moneyTotalCoins">0</span>コイン</strong> → <strong><span id="moneyTotalYen">0</span>円</strong></p>
-<p>今月あつめた分：<strong><span id="moneyMonthCoins">0</span>コイン</strong> → <strong><span id="moneyMonthYen">0</span>円</strong></p>
-<label>換算レート（○コイン＝1円）</label>
-<input type="number" id="rateInput" min="1" step="1" value="10">
-<p class="note">実際のお小遣いは家族で相談して決めてね。この画面は計算だけだよ。</p>
+<p>換算レート：<strong>2コイン＝1円</strong>（月上限1,000円＝2,000コイン）</p>
+<p>これまで貯めた累計：<strong><span id="moneyTotalCoins">0</span>コイン</strong></p>
+<p>換金できる残高：<strong><span id="moneyBalanceCoins">0</span>コイン</strong> → <strong><span id="moneyBalanceYen">0</span>円分</strong></p>
+<p>今月あつめた分：<strong><span id="moneyMonthCoins">0</span>コイン</strong></p>
+<div class="progresswrap"><div class="progressbar" id="moneyMonthBar"></div></div>
+<p class="nextinfo" id="moneyMonthGoal"></p>
+<button type="button" class="bigbtn pink" id="cashoutBtn">換金する</button>
+<p class="center" id="cashoutMsg" style="font-weight:700"></p>
+<p class="note">換金は月1回までで、1回に換金できるのは最大2,000コイン（1,000円）まで。残りは来月に繰り越されるよ。換金したら、お母さんからお小遣いに上乗せしてもらおう。</p>
+<p><strong>換金記録</strong></p>
+<div id="cashoutHistory"></div>
 </div>
 
 <h2>🎯 目標</h2>
@@ -146,6 +152,12 @@ select,input[type="text"],input[type="number"]{font-size:1rem;padding:10px 12px;
 
 <footer><a class="backlink" href="iori.html">← 教材トップへ戻る</a></footer>
 </div>
+<!-- 同期（update72）: メインアプリ index.html と同じ読み込み方。study/ 配下のため ../ になる。
+     login.js は入れない（ログイン画面UIをこのページに出さないため。認証状態は
+     同一オリジンで共有されるので、メインアプリでログイン済みなら同期はそのまま動く）。 -->
+<script type="module" src="../firebase-config.js"></script>
+<script type="module" src="../firebase-sync.js?v=93"></script>
+<script src="../stepup-sync.js?v=2"></script>
 <script>
 function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
 /* ==== ご褒美コイン ==== */
@@ -304,22 +316,77 @@ document.getElementById('bonusBtn').addEventListener('click',function(){
   render();
 });
 
-var RATE_KEY='stepup-coinrate-iori';
-function loadRate(){var v=parseInt(localStorage.getItem(RATE_KEY),10);return (v&&v>0)?v:10;}
-function renderMoney(data){
-  var rate=loadRate();
-  var ri=document.getElementById('rateInput');
-  if(ri&&document.activeElement!==ri)ri.value=rate;
-  document.getElementById('moneyTotalCoins').textContent=data.total;
-  document.getElementById('moneyTotalYen').textContent=Math.floor(data.total/rate);
-  var ym=todayStr().slice(0,7);var mc=0;
-  data.history.forEach(function(e){if(e.date.indexOf(ym)===0)mc+=e.amount;});
-  document.getElementById('moneyMonthCoins').textContent=mc;
-  document.getElementById('moneyMonthYen').textContent=Math.floor(mc/rate);
+/* ==== お小遣い換算・換金（update72） ====
+   レート固定 2コイン=1円、月上限1,000円（2,000コイン）、換金は月1回まで。
+   累計 total はご褒美解放の基準なので絶対に減らさない。
+   換金できる残高 = total − 換金済みコイン合計。換金記録は
+   stepup-cashout-{childId} に [{date,coins,yen}] で保存（同期対象）。 */
+var CASHOUT_KEY='stepup-cashout-'+COIN_CHILD;
+var COIN_RATE=2;
+var CASHOUT_MAX_COINS=2000;
+function cashoutLoad(){
+  try{
+    var v=JSON.parse(localStorage.getItem(CASHOUT_KEY));
+    if(Array.isArray(v))return v.filter(function(e){
+      return e&&typeof e.date==='string'&&typeof e.coins==='number'&&e.coins>0&&typeof e.yen==='number'&&e.yen>0;
+    });
+  }catch(e){}
+  return [];
 }
-document.getElementById('rateInput').addEventListener('change',function(){
-  var v=parseInt(this.value,10);
-  if(v&&v>0){try{localStorage.setItem(RATE_KEY,String(v));}catch(e){}}
+function cashoutSave(list){try{localStorage.setItem(CASHOUT_KEY,JSON.stringify(list));}catch(e){}}
+function cashoutUsedCoins(list){return list.reduce(function(s,e){return s+e.coins;},0);}
+function cashoutBalance(data,list){return Math.max(0,data.total-cashoutUsedCoins(list));}
+function cashoutPlan(data,list){
+  var balance=cashoutBalance(data,list);
+  var ym=todayStr().slice(0,7);
+  var already=list.some(function(e){return e.date.slice(0,7)===ym;});
+  var coins=Math.min(CASHOUT_MAX_COINS,Math.floor(balance/COIN_RATE)*COIN_RATE);
+  return {balance:balance,already:already,coins:coins,yen:coins/COIN_RATE,can:!already&&coins>=COIN_RATE};
+}
+function renderMoney(data){
+  var list=cashoutLoad();
+  var plan=cashoutPlan(data,list);
+  document.getElementById('moneyTotalCoins').textContent=data.total;
+  document.getElementById('moneyBalanceCoins').textContent=plan.balance;
+  document.getElementById('moneyBalanceYen').textContent=Math.floor(plan.balance/COIN_RATE);
+  var ym=todayStr().slice(0,7);var mc=0;
+  data.history.forEach(function(e){if(e.date&&e.date.indexOf(ym)===0&&typeof e.amount==='number')mc+=e.amount;});
+  document.getElementById('moneyMonthCoins').textContent=mc;
+  document.getElementById('moneyMonthBar').style.width=Math.min(100,Math.round(mc/CASHOUT_MAX_COINS*100))+'%';
+  document.getElementById('moneyMonthGoal').textContent=(mc>=CASHOUT_MAX_COINS)
+    ?'🎉 今月は上限の1,000円分を達成したよ！超えた分は来月に繰り越されるから、貯め続けていいよ'
+    :'あと '+(CASHOUT_MAX_COINS-mc)+' コインで上限の1,000円';
+  var btn=document.getElementById('cashoutBtn');
+  if(plan.already){
+    btn.disabled=true;
+    btn.textContent='今月は換金済み。次は来月';
+  }else if(plan.coins<COIN_RATE){
+    btn.disabled=true;
+    btn.textContent='換金できる残高がまだ足りないよ';
+  }else{
+    btn.disabled=false;
+    btn.textContent='換金する（'+plan.coins+'コイン → '+plan.yen+'円）';
+  }
+  var hb=document.getElementById('cashoutHistory');
+  if(list.length===0){
+    hb.innerHTML='<p>まだ換金記録がありません。</p>';
+  }else{
+    hb.innerHTML=list.slice().reverse().map(function(e){
+      return '<div class="rowitem">'+esc(e.date)+'　'+e.coins+'コイン<strong style="float:right">'+e.yen+'円</strong></div>';
+    }).join('');
+  }
+}
+document.getElementById('cashoutBtn').addEventListener('click',function(){
+  var data=coinLoad();
+  var list=cashoutLoad();
+  var plan=cashoutPlan(data,list);
+  var msg=document.getElementById('cashoutMsg');
+  if(plan.already){msg.textContent='今月は換金済み。次は来月だよ。';render();return;}
+  if(plan.coins<COIN_RATE){msg.textContent='換金できる残高がまだ足りないよ。';render();return;}
+  if(!confirm(plan.coins+'コインを'+plan.yen+'円に換金しますか？\nお母さんと一緒に押してね。'))return;
+  list.push({date:todayStr(),coins:plan.coins,yen:plan.yen});
+  cashoutSave(list);
+  msg.textContent='💰 '+plan.coins+'コインを'+plan.yen+'円に換金したよ！お母さんにお小遣いへ上乗せしてもらおう。';
   render();
 });
 
@@ -377,7 +444,33 @@ function syncBonusFields(){
 }
 document.getElementById('bonusType').addEventListener('change',syncBonusFields);
 syncBonusFields();
+
+/* ---- 同期で届いた他端末のデータを表示へ反映（update72） ----
+   stepup-sync.js は同一タブ内で localStorage を直接書き換えるため storage
+   イベントは発火しない。そこで storage イベント（別タブ用）に加えて3秒ごとに
+   保存値を点検し、変わっていたら再描画する。入力中はフォームを壊さず、
+   次の点検で反映する。 */
+var watchedRaw=null;
+function watchedSnapshot(){
+  try{return [localStorage.getItem(COIN_KEY),localStorage.getItem(CASHOUT_KEY),localStorage.getItem(TARGET_KEY)].join('\u0000');}
+  catch(e){return null;}
+}
+function refreshFromStorageIfChanged(){
+  var raw=watchedSnapshot();
+  if(raw===null||raw===watchedRaw)return false;
+  var ae=document.activeElement;
+  if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||''))return false;
+  watchedRaw=raw;
+  render();
+  return true;
+}
+watchedRaw=watchedSnapshot();
+window.addEventListener('storage',function(e){
+  if(e.key===COIN_KEY||e.key===CASHOUT_KEY||e.key===TARGET_KEY)refreshFromStorageIfChanged();
+});
+setInterval(refreshFromStorageIfChanged,3000);
 render();
+watchedRaw=watchedSnapshot();
 
 </script>
 </body>

@@ -60,9 +60,6 @@ footer{margin-top:10px}
 .friend.gold{border:3px solid #f2b134;background:#fff7ea}
 .friend .emo{font-size:2.6rem;line-height:1.25}
 .friend .emo.silhouette{filter:brightness(0) opacity(.35)}
-.friend .pic img{width:100%;max-width:150px;height:auto;border-radius:8px;display:block;margin:0 auto}
-.friend .pic.imglocked img{filter:brightness(0) opacity(.35)}
-.collhead{grid-column:1/-1;font-weight:700;color:var(--navy);background:var(--soft);border-left:8px solid var(--accent);border-radius:6px;padding:.35em .6em;margin-top:.4em;text-align:left}
 .friend .nm{font-weight:700}
 .friend .cond{font-size:.8rem;color:#5a6b7d}
 .pcard{border:3px solid var(--navy);border-radius:14px;padding:12px 8px;text-align:center;background:linear-gradient(180deg,#ffffff,#f4f7fb)}
@@ -88,16 +85,22 @@ select,input[type="text"],input[type="number"]{font-size:1rem;padding:10px 12px;
 <p class="nextinfo" id="nextInfo"></p>
 <div class="progresswrap"><div class="progressbar" id="nextBar"></div></div>
 
-<h2>なかま図鑑（<span id="gotCount">0</span> / 52）</h2>
+<h2>なかま図鑑（<span id="gotCount">0</span> / 12）</h2>
 <div class="collgrid" id="collGrid"></div>
 
 <h2>💰 お小遣い換算</h2>
 <div class="qbox">
-<p>いままでの累計：<strong><span id="moneyTotalCoins">0</span>コイン</strong> → <strong><span id="moneyTotalYen">0</span>円</strong></p>
-<p>今月あつめた分：<strong><span id="moneyMonthCoins">0</span>コイン</strong> → <strong><span id="moneyMonthYen">0</span>円</strong></p>
-<label>換算レート（○コイン＝1円）</label>
-<input type="number" id="rateInput" min="1" step="1" value="10">
-<p class="note">実際のお小遣いは家族で相談して決めてね。この画面は計算だけだよ。</p>
+<p>換算レート：<strong>2コイン＝1円</strong>（月上限1,000円＝2,000コイン）</p>
+<p>これまで貯めた累計：<strong><span id="moneyTotalCoins">0</span>コイン</strong></p>
+<p>換金できる残高：<strong><span id="moneyBalanceCoins">0</span>コイン</strong> → <strong><span id="moneyBalanceYen">0</span>円分</strong></p>
+<p>今月あつめた分：<strong><span id="moneyMonthCoins">0</span>コイン</strong></p>
+<div class="progresswrap"><div class="progressbar" id="moneyMonthBar"></div></div>
+<p class="nextinfo" id="moneyMonthGoal"></p>
+<button type="button" class="bigbtn pink" id="cashoutBtn">換金する</button>
+<p class="center" id="cashoutMsg" style="font-weight:700"></p>
+<p class="note">換金は月1回までで、1回に換金できるのは最大2,000コイン（1,000円）まで。残りは来月に繰り越されるよ。換金したら、お母さんからお小遣いに上乗せしてもらおう。</p>
+<p><strong>換金記録</strong></p>
+<div id="cashoutHistory"></div>
 </div>
 
 <h2>🎯 目標</h2>
@@ -147,6 +150,12 @@ select,input[type="text"],input[type="number"]{font-size:1rem;padding:10px 12px;
 
 <footer><a class="backlink" href="sakuya.html">← 教材トップへ戻る</a></footer>
 </div>
+<!-- 同期（update72）: メインアプリ index.html と同じ読み込み方。study/ 配下のため ../ になる。
+     login.js は入れない（ログイン画面UIをこのページに出さないため。認証状態は
+     同一オリジンで共有されるので、メインアプリでログイン済みなら同期はそのまま動く）。 -->
+<script type="module" src="../firebase-config.js"></script>
+<script type="module" src="../firebase-sync.js?v=93"></script>
+<script src="../stepup-sync.js?v=2"></script>
 <script>
 function todayStr(d){d=d||new Date();var m=('0'+(d.getMonth()+1)).slice(-2);var day=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+day;}
 /* ==== ご褒美コイン ==== */
@@ -186,58 +195,18 @@ function coinToast(amount){
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
 var ITEMS=[
-{c:0,e:'🦉',n:'フクロウ君',g:'フクロウ君のなかま'},
-{c:50,e:'🐣',n:'ひよこ',g:'フクロウ君のなかま'},
-{c:120,e:'🐦',n:'すずめ',g:'フクロウ君のなかま'},
-{c:220,e:'🦜',n:'いんこ',g:'フクロウ君のなかま'},
-{c:350,e:'🐧',n:'ぺんぎん',g:'フクロウ君のなかま'},
-{c:500,e:'🕊️',n:'はと',g:'フクロウ君のなかま'},
-{c:700,e:'🦢',n:'はくちょう',g:'フクロウ君のなかま'},
-{c:950,e:'🦩',n:'ふらみんご',g:'フクロウ君のなかま'},
-{c:1250,e:'🦚',n:'くじゃく',g:'フクロウ君のなかま'},
-{c:1600,e:'🦅',n:'わし',g:'フクロウ君のなかま'},
-{c:2000,e:'🦉',n:'みみずく長老',g:'フクロウ君のなかま'},
-{c:2500,e:'🦉',n:'金のフクロウ王',gold:true,g:'フクロウ君のなかま'},
-{c:2600,img:'assets/owl_menfukurou.jpg',n:'メンフクロウ',g:'フクロウのお友達シリーズ'},
-{c:2670,img:'assets/owl_washimimizuku.jpg',n:'ワシミミズク',g:'フクロウのお友達シリーズ'},
-{c:2745,img:'assets/owl_konohazuku.jpg',n:'コノハズク',g:'フクロウのお友達シリーズ'},
-{c:2825,img:'assets/owl_shirofukurou.jpg',n:'シロフクロウ',g:'フクロウのお友達シリーズ'},
-{c:2910,img:'assets/owl_kokinme.jpg',n:'コキンメフクロウ',g:'フクロウのお友達シリーズ'},
-{c:3000,img:'assets/owl_torafuzuku.jpg',n:'トラフズク',g:'フクロウのお友達シリーズ'},
-{c:3095,img:'assets/owl_meganefukurou.jpg',n:'メガネフクロウ',g:'フクロウのお友達シリーズ'},
-{c:3195,img:'assets/owl_ural.jpg',n:'フクロウ',g:'フクロウのお友達シリーズ'},
-{c:3300,img:'assets/owl_ootaka.jpg',n:'オオタカフクロウ',g:'フクロウのお友達シリーズ'},
-{c:3410,img:'assets/owl_anahori.jpg',n:'アナホリフクロウ',g:'フクロウのお友達シリーズ'},
-{c:3525,img:'assets/forest_neko.jpg',n:'ネコ',g:'森とまちのなかまたち'},
-{c:3645,img:'assets/forest_inu.jpg',n:'イヌ',g:'森とまちのなかまたち'},
-{c:3770,img:'assets/forest_kitsune.jpg',n:'キツネ',g:'森とまちのなかまたち'},
-{c:3900,img:'assets/forest_usagi.jpg',n:'ウサギ',g:'森とまちのなかまたち'},
-{c:4035,img:'assets/forest_kuma.jpg',n:'クマ',g:'森とまちのなかまたち'},
-{c:4175,img:'assets/forest_tanuki.jpg',n:'タヌキ',g:'森とまちのなかまたち'},
-{c:4320,img:'assets/forest_risu.jpg',n:'リス',g:'森とまちのなかまたち'},
-{c:4470,img:'assets/forest_harinezumi.jpg',n:'ハリネズミ',g:'森とまちのなかまたち'},
-{c:4625,img:'assets/forest_shika.jpg',n:'シカ',g:'森とまちのなかまたち'},
-{c:4785,img:'assets/forest_ookami.jpg',n:'オオカミ',g:'森とまちのなかまたち'},
-{c:4950,img:'assets/animal_tora.jpg',n:'トラ',g:'わくわくアニマルなかま'},
-{c:5120,img:'assets/animal_lion.jpg',n:'ライオン',g:'わくわくアニマルなかま'},
-{c:5295,img:'assets/animal_panda.jpg',n:'パンダ',g:'わくわくアニマルなかま'},
-{c:5475,img:'assets/animal_lessarpanda.jpg',n:'レッサーパンダ',g:'わくわくアニマルなかま'},
-{c:5660,img:'assets/animal_saru.jpg',n:'サル',g:'わくわくアニマルなかま'},
-{c:5850,img:'assets/animal_koala.jpg',n:'コアラ',g:'わくわくアニマルなかま'},
-{c:6045,img:'assets/animal_kawauso.jpg',n:'カワウソ',g:'わくわくアニマルなかま'},
-{c:6245,img:'assets/animal_hamster.jpg',n:'ハムスター',g:'わくわくアニマルなかま'},
-{c:6450,img:'assets/animal_hitsuji.jpg',n:'ヒツジ',g:'わくわくアニマルなかま'},
-{c:6660,img:'assets/animal_yagi.jpg',n:'ヤギ',g:'わくわくアニマルなかま'},
-{c:6875,img:'assets/water_penguin.jpg',n:'ペンギン',g:'みずべとそうげんのなかま'},
-{c:7095,img:'assets/water_iruka.jpg',n:'イルカ',g:'みずべとそうげんのなかま'},
-{c:7320,img:'assets/water_kame.jpg',n:'カメ',g:'みずべとそうげんのなかま'},
-{c:7550,img:'assets/water_kaeru.jpg',n:'カエル',g:'みずべとそうげんのなかま'},
-{c:7785,img:'assets/water_zou.jpg',n:'ゾウ',g:'みずべとそうげんのなかま'},
-{c:8025,img:'assets/water_kirin.jpg',n:'キリン',g:'みずべとそうげんのなかま'},
-{c:8270,img:'assets/water_shimauma.jpg',n:'シマウマ',g:'みずべとそうげんのなかま'},
-{c:8520,img:'assets/water_uma.jpg',n:'ウマ',g:'みずべとそうげんのなかま'},
-{c:8775,img:'assets/water_alpaca.jpg',n:'アルパカ',g:'みずべとそうげんのなかま'},
-{c:9035,img:'assets/water_azarashi.jpg',n:'アザラシ',g:'みずべとそうげんのなかま'}
+{c:0,e:'🦉',n:'フクロウ君'},
+{c:50,e:'🐣',n:'ひよこ'},
+{c:120,e:'🐦',n:'すずめ'},
+{c:220,e:'🦜',n:'いんこ'},
+{c:350,e:'🐧',n:'ぺんぎん'},
+{c:500,e:'🕊️',n:'はと'},
+{c:700,e:'🦢',n:'はくちょう'},
+{c:950,e:'🦩',n:'ふらみんご'},
+{c:1250,e:'🦚',n:'くじゃく'},
+{c:1600,e:'🦅',n:'わし'},
+{c:2000,e:'🦉',n:'みみずく長老'},
+{c:2500,e:'🦉',n:'金のフクロウ王',gold:true}
 ];
 function render(){
   var data=coinLoad();var total=data.total;
@@ -257,25 +226,11 @@ function render(){
   }
   var grid=document.getElementById('collGrid');
   grid.innerHTML='';
-  var curGroup=null;
   ITEMS.forEach(function(x){
-    if(x.g&&x.g!==curGroup){
-      curGroup=x.g;
-      var hd=document.createElement('div');
-      hd.className='collhead';
-      hd.textContent=x.g;
-      grid.appendChild(hd);
-    }
     var unlocked=total>=x.c;
-    var face;
-    if(x.img){
-      face='<div class="pic'+(unlocked?'':' imglocked')+'"><img src="'+x.img+'" alt="'+(unlocked?esc(x.n):'')+'"></div>';
-    }else{
-      face='<div class="emo'+(unlocked?'':' silhouette')+'">'+x.e+'</div>';
-    }
     var d=document.createElement('div');
     d.className='friend'+(unlocked?'':' locked')+((x.gold&&unlocked)?' gold':'');
-    d.innerHTML=face
+    d.innerHTML='<div class="emo'+(unlocked?'':' silhouette')+'">'+x.e+'</div>'
       +'<div class="nm">'+(unlocked?esc(x.n):'？？？')+'</div>'
       +'<div class="cond">'+(unlocked?'なかまになった！':(x.c+'コインで解放'))+'</div>';
     grid.appendChild(d);
@@ -328,22 +283,77 @@ document.getElementById('bonusBtn').addEventListener('click',function(){
   render();
 });
 
-var RATE_KEY='stepup-coinrate-sakuya';
-function loadRate(){var v=parseInt(localStorage.getItem(RATE_KEY),10);return (v&&v>0)?v:10;}
-function renderMoney(data){
-  var rate=loadRate();
-  var ri=document.getElementById('rateInput');
-  if(ri&&document.activeElement!==ri)ri.value=rate;
-  document.getElementById('moneyTotalCoins').textContent=data.total;
-  document.getElementById('moneyTotalYen').textContent=Math.floor(data.total/rate);
-  var ym=todayStr().slice(0,7);var mc=0;
-  data.history.forEach(function(e){if(e.date.indexOf(ym)===0)mc+=e.amount;});
-  document.getElementById('moneyMonthCoins').textContent=mc;
-  document.getElementById('moneyMonthYen').textContent=Math.floor(mc/rate);
+/* ==== お小遣い換算・換金（update72） ====
+   レート固定 2コイン=1円、月上限1,000円（2,000コイン）、換金は月1回まで。
+   累計 total はご褒美解放の基準なので絶対に減らさない。
+   換金できる残高 = total − 換金済みコイン合計。換金記録は
+   stepup-cashout-{childId} に [{date,coins,yen}] で保存（同期対象）。 */
+var CASHOUT_KEY='stepup-cashout-'+COIN_CHILD;
+var COIN_RATE=2;
+var CASHOUT_MAX_COINS=2000;
+function cashoutLoad(){
+  try{
+    var v=JSON.parse(localStorage.getItem(CASHOUT_KEY));
+    if(Array.isArray(v))return v.filter(function(e){
+      return e&&typeof e.date==='string'&&typeof e.coins==='number'&&e.coins>0&&typeof e.yen==='number'&&e.yen>0;
+    });
+  }catch(e){}
+  return [];
 }
-document.getElementById('rateInput').addEventListener('change',function(){
-  var v=parseInt(this.value,10);
-  if(v&&v>0){try{localStorage.setItem(RATE_KEY,String(v));}catch(e){}}
+function cashoutSave(list){try{localStorage.setItem(CASHOUT_KEY,JSON.stringify(list));}catch(e){}}
+function cashoutUsedCoins(list){return list.reduce(function(s,e){return s+e.coins;},0);}
+function cashoutBalance(data,list){return Math.max(0,data.total-cashoutUsedCoins(list));}
+function cashoutPlan(data,list){
+  var balance=cashoutBalance(data,list);
+  var ym=todayStr().slice(0,7);
+  var already=list.some(function(e){return e.date.slice(0,7)===ym;});
+  var coins=Math.min(CASHOUT_MAX_COINS,Math.floor(balance/COIN_RATE)*COIN_RATE);
+  return {balance:balance,already:already,coins:coins,yen:coins/COIN_RATE,can:!already&&coins>=COIN_RATE};
+}
+function renderMoney(data){
+  var list=cashoutLoad();
+  var plan=cashoutPlan(data,list);
+  document.getElementById('moneyTotalCoins').textContent=data.total;
+  document.getElementById('moneyBalanceCoins').textContent=plan.balance;
+  document.getElementById('moneyBalanceYen').textContent=Math.floor(plan.balance/COIN_RATE);
+  var ym=todayStr().slice(0,7);var mc=0;
+  data.history.forEach(function(e){if(e.date&&e.date.indexOf(ym)===0&&typeof e.amount==='number')mc+=e.amount;});
+  document.getElementById('moneyMonthCoins').textContent=mc;
+  document.getElementById('moneyMonthBar').style.width=Math.min(100,Math.round(mc/CASHOUT_MAX_COINS*100))+'%';
+  document.getElementById('moneyMonthGoal').textContent=(mc>=CASHOUT_MAX_COINS)
+    ?'🎉 今月は上限の1,000円分を達成したよ！超えた分は来月に繰り越されるから、貯め続けていいよ'
+    :'あと '+(CASHOUT_MAX_COINS-mc)+' コインで上限の1,000円';
+  var btn=document.getElementById('cashoutBtn');
+  if(plan.already){
+    btn.disabled=true;
+    btn.textContent='今月は換金済み。次は来月';
+  }else if(plan.coins<COIN_RATE){
+    btn.disabled=true;
+    btn.textContent='換金できる残高がまだ足りないよ';
+  }else{
+    btn.disabled=false;
+    btn.textContent='換金する（'+plan.coins+'コイン → '+plan.yen+'円）';
+  }
+  var hb=document.getElementById('cashoutHistory');
+  if(list.length===0){
+    hb.innerHTML='<p>まだ換金記録がありません。</p>';
+  }else{
+    hb.innerHTML=list.slice().reverse().map(function(e){
+      return '<div class="rowitem">'+esc(e.date)+'　'+e.coins+'コイン<strong style="float:right">'+e.yen+'円</strong></div>';
+    }).join('');
+  }
+}
+document.getElementById('cashoutBtn').addEventListener('click',function(){
+  var data=coinLoad();
+  var list=cashoutLoad();
+  var plan=cashoutPlan(data,list);
+  var msg=document.getElementById('cashoutMsg');
+  if(plan.already){msg.textContent='今月は換金済み。次は来月だよ。';render();return;}
+  if(plan.coins<COIN_RATE){msg.textContent='換金できる残高がまだ足りないよ。';render();return;}
+  if(!confirm(plan.coins+'コインを'+plan.yen+'円に換金しますか？\nお母さんと一緒に押してね。'))return;
+  list.push({date:todayStr(),coins:plan.coins,yen:plan.yen});
+  cashoutSave(list);
+  msg.textContent='💰 '+plan.coins+'コインを'+plan.yen+'円に換金したよ！お母さんにお小遣いへ上乗せしてもらおう。';
   render();
 });
 
@@ -401,7 +411,33 @@ function syncBonusFields(){
 }
 document.getElementById('bonusType').addEventListener('change',syncBonusFields);
 syncBonusFields();
+
+/* ---- 同期で届いた他端末のデータを表示へ反映（update72） ----
+   stepup-sync.js は同一タブ内で localStorage を直接書き換えるため storage
+   イベントは発火しない。そこで storage イベント（別タブ用）に加えて3秒ごとに
+   保存値を点検し、変わっていたら再描画する。入力中はフォームを壊さず、
+   次の点検で反映する。 */
+var watchedRaw=null;
+function watchedSnapshot(){
+  try{return [localStorage.getItem(COIN_KEY),localStorage.getItem(CASHOUT_KEY),localStorage.getItem(TARGET_KEY)].join('\u0000');}
+  catch(e){return null;}
+}
+function refreshFromStorageIfChanged(){
+  var raw=watchedSnapshot();
+  if(raw===null||raw===watchedRaw)return false;
+  var ae=document.activeElement;
+  if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||''))return false;
+  watchedRaw=raw;
+  render();
+  return true;
+}
+watchedRaw=watchedSnapshot();
+window.addEventListener('storage',function(e){
+  if(e.key===COIN_KEY||e.key===CASHOUT_KEY||e.key===TARGET_KEY)refreshFromStorageIfChanged();
+});
+setInterval(refreshFromStorageIfChanged,3000);
 render();
+watchedRaw=watchedSnapshot();
 
 </script>
 </body>
