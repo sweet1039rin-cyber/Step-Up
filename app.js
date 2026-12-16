@@ -579,7 +579,7 @@ const ProgressEngine={
    done:c.done!=null?c.done:c.status==='completed',
    progress:c.progress||'',remaining:c.remaining||'',
    current:c.current!=null?c.current:null,total:c.total!=null?c.total:null,
-   deadline:c.deadline||null,updatedAt:c.updatedAt||null,
+   deadline:c.deadline||null,missionDate:c.missionDate||null,updatedAt:c.updatedAt||null,
    note:c.note||'',progressType:c.progressType||null,unit:c.unit||null,
    completedAt:c.completedAt||null,scope:c.scope||'',source:c.source||'',isCustom:true
   }));
@@ -967,7 +967,7 @@ function bindManualPlanListEvents(){
 // ============================================================
 function getTodayNyushiMission(){
  if(current!=='iori')return null;
- return ProgressEngine.getAll('iori').find(it=>it.title&&it.title.startsWith('入試ミッション：')&&it.deadline===PLAN_DATE)||null;
+ return ProgressEngine.getAll('iori').find(it=>it.title&&it.title.startsWith('入試ミッション：')&&(it.missionDate||it.deadline)===PLAN_DATE)||null;
 }
 function todayMissionPlanState(mission){
  const raw=getRawCustomTasks();
@@ -3913,7 +3913,7 @@ function assignmentProgressStats(list,childId,todayKey){
  const pool=winter.filter(a=>!a.done);
  if(childId==='iori'){
   (list||[]).filter(a=>!a.done&&String(a.title||'').startsWith('入試ミッション：')
-   &&a.deadline&&a.deadline<=todayKey).forEach(a=>pool.push(a));
+   &&(a.missionDate||a.deadline)&&(a.missionDate||a.deadline)<=todayKey).forEach(a=>pool.push(a));
  }
  const recommend=sortWinterAssignments(pool).slice(0,3);
  const stats={
@@ -3923,7 +3923,7 @@ function assignmentProgressStats(list,childId,todayKey){
  };
  if(childId==='iori'){
   const missions=(list||[]).filter(a=>String(a.title||'').startsWith('入試ミッション：'));
-  const due=missions.filter(a=>a.deadline&&a.deadline<=todayKey);
+  const due=missions.filter(a=>(a.missionDate||a.deadline)&&(a.missionDate||a.deadline)<=todayKey);
   const dueDone=due.filter(a=>a.done).length;
   stats.mission={done:dueDone,total:due.length,pct:progressPct(dueDone,due.length),
    allTotal:missions.length};
@@ -4930,7 +4930,7 @@ function seedNyushiMissions2026(){
    if(existingTitles.has(def.title))return;
    const entry={
     id:`${childId}-custom-nyushimissions2026-${index+1}`,subject:def.subject,title:def.title,scope:'',
-    deadline:def.deadline,category:'',status:'not-started',done:false,
+    deadline:'2027-01-12',missionDate:def.deadline,category:'',status:'not-started',done:false,
     progress:'',remaining:'',note:'',progressType:def.progressType,source:'nyushi-missions2026-seed',
     material:def.material,pageStart:null,pageEnd:null,problemRange:'',priority:'normal',
     updatedAt:now,createdAt:now
@@ -4965,6 +4965,23 @@ const NYUSHI_MISSIONS_2026_REVISED_TITLES={
  '2027-01-05':'入試ミッション：数学ドリル全範囲から間違えた問題の解き直し＋計算チェック＋どこスタ：間違えた単元（基礎確認→動画→問題）＋国語 語彙カード31〜40',
  '2027-01-07':'入試ミッション：数学 間違えた問題の総復習①＋どこスタ：間違えた単元（基礎確認→動画→問題）＋国語 語彙カード41〜50＋漢字・文法で間違えた分の最終確認'
 };
+
+// update94: 入試ミッションの期限は1日ごとに切らず、入試前日（1/12）までにする。
+// 日割りは missionDate に残し、今日のミッション表示と進み具合の判定に使う。
+function migrateNyushiMissionDeadlines(){
+ try{
+  const customs=getCustomAssignments('iori');
+  let changed=false;
+  customs.forEach(entry=>{
+   if(!entry||!entry.title||!entry.title.startsWith('入試ミッション：'))return;
+   if(!entry.missionDate&&entry.deadline&&entry.deadline<'2027-01-12'){
+    entry.missionDate=entry.deadline;entry.deadline='2027-01-12';changed=true;
+   }
+  });
+  if(changed)saveCustomAssignments('iori',customs);
+ }catch(e){console.error('入試ミッション期限の移行に失敗しました',e)}
+}
+migrateNyushiMissionDeadlines();
 function migrateNyushiMissions2026Titles(){
  try{
   const childId='iori';
@@ -4972,7 +4989,7 @@ function migrateNyushiMissions2026Titles(){
   let changed=false;
   customs.forEach(entry=>{
    if(!entry||!entry.title||!entry.title.startsWith('入試ミッション：'))return;
-   const revised=NYUSHI_MISSIONS_2026_REVISED_TITLES[entry.deadline];
+   const revised=NYUSHI_MISSIONS_2026_REVISED_TITLES[entry.missionDate||entry.deadline];
    if(!revised||entry.title===revised)return;
    if(entry.done===true||entry.status==='completed')return;
    entry.title=revised;
