@@ -1710,6 +1710,7 @@ function renderFamily(){
  renderFamilyTodayActivity();
  renderFamilyDeadlineAlert();
  renderFamilyStepUp();
+ if(typeof renderFamilySos==='function')renderFamilySos();
 }
 // Sprint 85: 提出期限アラート(閲覧専用)。既存のgetPendingDeadlineAssignments()をそのまま利用する。
 function renderFamilyDeadlineAlert(){
@@ -2547,6 +2548,7 @@ function renderGrowth(){
  achievementList.innerHTML=achievements.length?achievements.map(x=>`<div class="achievement"><i>✓</i><strong>${x}</strong></div>`).join(''):'<div class="empty-state">最初のミッションを完了すると、ここに成長が表示されます。</div>';
  renderGrowthCoins();
  renderGrowthScores();
+ if(typeof renderGrowthQuest2==='function')renderGrowthQuest2();
 }
 // ==== GROWTH SCORES START (update70: テスト点数・内申を成長タブに表示) ====
 // study/scores.html が保存する stepup-scores-{childId} を読み、成長タブの
@@ -2771,11 +2773,17 @@ function hqLoadQueue(childId){
   return v.filter(it=>it&&typeof it.id==='string'&&typeof it.q==='string'&&typeof it.a==='string'&&typeof it.nextDate==='string')
     .map(it=>({id:it.id,page:it.page||'',subject:it.subject||'',q:it.q,a:it.a,
       stage:(typeof it.stage==='number'&&it.stage>=0&&it.stage<=2)?it.stage:0,
-      nextDate:it.nextDate,addedAt:it.addedAt||it.nextDate}));
+      nextDate:it.nextDate,addedAt:it.addedAt||it.nextDate,
+      priority:['first','later','someday'].indexOf(it.priority)>=0?it.priority:''}));
 }
+const HQ_PRIORITY_RANK={first:0,'':1,later:2,someday:3};
 function hqDueItems(queue,today,max){
   return queue.filter(it=>it.nextDate<=today)
-    .sort((x,y)=>x.nextDate<y.nextDate?-1:x.nextDate>y.nextDate?1:(x.addedAt<y.addedAt?-1:1))
+    .sort((x,y)=>{
+      const px=HQ_PRIORITY_RANK[x.priority||''],py=HQ_PRIORITY_RANK[y.priority||''];
+      if(px!==py)return px-py;
+      return x.nextDate<y.nextDate?-1:x.nextDate>y.nextDate?1:(x.addedAt<y.addedAt?-1:1);
+    })
     .slice(0,max||HQ_REVIEW_MAX);
 }
 // 復習結果をキューへ反映する純粋関数。
@@ -2912,6 +2920,7 @@ function renderHomeQuest(){
   box.innerHTML=
     // 長男側は既存テーマのSUエンブレム＋金の細線を頭に置く（update75）
     (current!=='sakuya'&&typeof championEmblemLineHTML==='function'?championEmblemLineHTML():'')
+    +(typeof hq2CheerHtml==='function'?hq2CheerHtml(current):'')
     +`<button type="button" class="hq-timer-btn" data-hq="timer">`
     +`<span class="hq-timer-btn-main">⏱ ${w.timerBtn}</span>`
     +`<span class="hq-timer-btn-sub">${w.timerSub}</span></button>`
@@ -2919,7 +2928,9 @@ function renderHomeQuest(){
     +`<section class="hq-card hq-review-card">${hqReviewCardHtml(current,PLAN_DATE)}</section>`
     +`<section class="hq-card hq-exp-card">${hqExpHtml(current)}</section>`
     +`</div>`
-    +`<section class="hq-card hq-streak-card">${hqStreakHtml(current,PLAN_DATE)}</section>`;
+    +`<section class="hq-card hq-streak-card">${hqStreakHtml(current,PLAN_DATE)}</section>`
+    +(typeof hq2GoalCardHtml==='function'
+      ?`<section class="hq-card hq2-goal-card">${hq2GoalCardHtml(current,PLAN_DATE)}</section>`:'');
 }
 // ---- オーバーレイ（復習セッション／タイマー） ----
 let hqSession=null;   // {items:[],pos:0,results:[]}
@@ -3099,8 +3110,9 @@ function hqRefreshIfChanged(){
   if(ov&&!ov.classList.contains('hidden'))return false;
   let raw=null;
   try{
-    raw=['stepup-review-queue-','stepup-exp-','stepup-streak-']
-      .map(p=>localStorage.getItem(p+current)||'').join('|');
+    raw=['stepup-review-queue-','stepup-exp-','stepup-streak-','stepup-cheer-','stepup-goal-']
+      .map(p=>localStorage.getItem(p+current)||'').join('|')
+      +'|'+Math.floor(Date.now()/60000);
   }catch(e){return false;}
   const key=current+'|'+raw;
   if(key===hqLastRaw)return false;
@@ -3110,13 +3122,500 @@ function hqRefreshIfChanged(){
 }
 if(typeof window!=='undefined'&&window.addEventListener){
   window.addEventListener('storage',e=>{
-    if(e.key&&/stepup-(review-queue|exp|streak)-/.test(e.key))hqRefreshIfChanged();
+    if(e.key&&/stepup-(review-queue|exp|streak|cheer|goal)-/.test(e.key))hqRefreshIfChanged();
   });
   setInterval(hqRefreshIfChanged,3000);
   window.HomeQuest={hqAddDays,hqLoadQueue,hqDueItems,hqApplyReview,hqLoadExp,hqAwardExp,
     hqExpLevel,hqLoadStreak,hqMarkStreak,hqWeekDates,hqTimerText,renderHomeQuest,hqRefreshIfChanged};
 }
 // ==== HOME QUEST END ====
+
+
+// ==== HOME QUEST 2 START (update78: 応援メッセージ・1行日報＋SOS・
+// カウントダウン仕分け・ご褒美プレビュー) ====
+// 五者会議ロードマップ第2弾。設計ルールは第1弾と同じ:
+// - コイン（お金）と育成EXPは別通貨。SOS・日報に報酬は付けない。
+// - 罰・没収・賭け・赤い×・否定語・兄弟順位は出さない。
+// - 説明文は句読点のあとで改行する（本人の指示）。
+// データ: stepup-cheer-{childId} / stepup-diary-{childId} /
+//   stepup-sos-{childId} / stepup-goal-{childId}
+//   （stepup- 接頭辞なので stepup-sync.js の同期に乗る）。
+const HQ2_CHEER_PRESETS=['今日も一歩ずつ進もう','今日も応援してるよ','ナイスチャレンジ！',
+  '自分のペースで大丈夫','休むのも大事だよ'];
+const HQ2_DIARY_STAMPS=['苦手な問題に挑戦した','自分で勉強を始めた','質問できた'];
+const HQ2_SOS_KINDS=['問題を教えてほしい','計画を調整したい','疲れている・話したい'];
+const HQ2_PRIORITIES=[
+  {key:'first',label:'優先して取り組む'},
+  {key:'later',label:'あとで取り組む'},
+  {key:'someday',label:'時間があれば挑戦'}];
+const HQ2_EXAM_DATE='2027-01-13'; // 長男の入試日
+// ご褒美の解放条件（study/rewards_{childId}.html の ITEMS から
+// しきい値と名前だけを取り込んだもの。画像や全詳細はご褒美ページ側が正本）。
+const HQ2_REWARD_ITEMS={
+  iori:[[0,'ALBION FC'],[10,'VORNA FC'],[25,'RIVERA SC'],[45,'CELTIS FC'],[75,'LUNARIA FC'],
+    [105,'BLAZEN FC'],[135,'CASTELLO FC'],[175,'DRAGORA FC'],[215,'MARIS FC'],[260,'CRUX FC'],
+    [305,'ALPINA FC'],[350,'VERDANT FC'],[400,'SOLARIA FC'],[455,'LEONIS FC'],[515,'AQUILA FC'],
+    [580,'VOLTEX FC'],[650,'NOCTIS FC'],[720,'FORTIS FC'],[790,'AZURE FC'],[860,'SILVAN FC'],
+    [930,'IGNIS FC'],[1000,'PEGASUS FC'],[1068,'REGALIS FC'],[1138,'ROSA FC'],[1210,'FARO FC'],
+    [1283,'LUPUS FC'],[1358,'MONTIS FC'],[1435,'VENTUS FC'],[1514,'SPARTA FC'],[1595,'CIGNO FC'],
+    [1677,'VITIS FC'],[1761,'FLEUR FC'],[1847,'GLACIA FC'],[1935,'TORO FC'],[2025,'PONTE FC'],
+    [2116,'VALOR FC'],[2209,'EMERIS FC'],[2304,'STELLA FC'],[2401,'FALCONIS FC'],[2500,'IMPERIA FC']],
+  sakuya:[[0,'🦉','フクロウ君'],[50,'🐣','ひよこ'],[120,'🐦','すずめ'],[220,'🦜','いんこ'],
+    [350,'🐧','ぺんぎん'],[500,'🕊️','はと'],[700,'🦢','はくちょう'],[950,'🦩','ふらみんご'],
+    [1250,'🦚','くじゃく'],[1600,'🦅','わし'],[2000,'🦉','みみずく長老'],[2500,'🦉','金のフクロウ王']]
+};
+function hq2ChildName(childId){return childId==='sakuya'?'朔埜':'壱凰';}
+function hq2DaysUntil(today,dateStr){
+  const a=String(today).split('-').map(Number),b=String(dateStr).split('-').map(Number);
+  if(a.length!==3||b.length!==3||a.some(isNaN)||b.some(isNaN))return null;
+  return Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/86400000);
+}
+// ---- 応援メッセージ ----
+function hq2LoadCheer(childId){
+  const v=hqLoadJson('stepup-cheer-'+childId,[]);
+  if(!Array.isArray(v))return[];
+  return v.filter(it=>it&&typeof it.id==='string'&&typeof it.text==='string'&&typeof it.showAt==='string')
+    .map(it=>({id:it.id,text:it.text,showAt:it.showAt,createdAt:it.createdAt||'',
+      dismissed:it.dismissed===true}));
+}
+// 表示時刻を過ぎていて未読（閉じていない）ものの中で一番新しい1件。
+function hq2VisibleCheer(list,nowMs){
+  const ready=list.filter(it=>!it.dismissed&&Date.parse(it.showAt)<=nowMs);
+  if(!ready.length)return null;
+  return ready.sort((x,y)=>Date.parse(y.showAt)-Date.parse(x.showAt))[0];
+}
+function hq2CheerHtml(childId){
+  const it=hq2VisibleCheer(hq2LoadCheer(childId),Date.now());
+  if(!it)return'';
+  const from=childId==='sakuya'?'🦉 フクロウコーチ（お母さんより）':'お母さんより';
+  return`<div class="hq2-cheer" role="status">`
+    +`<span class="hq2-cheer-from">${from}</span>`
+    +`<span class="hq2-cheer-text">${hqEsc(it.text)}</span>`
+    +`<button type="button" class="hq2-cheer-close" data-hq2="cheer-close" data-id="${hqEsc(it.id)}" aria-label="閉じる">✕</button></div>`;
+}
+function hq2DismissCheer(childId,id){
+  const list=hq2LoadCheer(childId).map(it=>it.id===id?Object.assign({},it,{dismissed:true}):it);
+  hqSaveJson('stepup-cheer-'+childId,list);
+}
+// ---- 1行日報 ----
+function hq2LoadDiary(childId){
+  const v=hqLoadJson('stepup-diary-'+childId,[]);
+  if(!Array.isArray(v))return[];
+  return v.filter(it=>it&&typeof it.date==='string'&&typeof it.stamp==='string')
+    .map(it=>({date:it.date,stamp:it.stamp,note:typeof it.note==='string'?it.note:''}));
+}
+function hq2DiaryToday(list,today){
+  return list.filter(it=>it.date===today)[0]||null;
+}
+function hq2SaveDiary(childId,entry){
+  const list=hq2LoadDiary(childId).filter(it=>it.date!==entry.date);
+  list.push(entry);
+  list.sort((x,y)=>x.date<y.date?-1:1);
+  hqSaveJson('stepup-diary-'+childId,list.slice(-120));
+  return list;
+}
+// ---- SOS ----
+function hq2LoadSos(childId){
+  const v=hqLoadJson('stepup-sos-'+childId,[]);
+  if(!Array.isArray(v))return[];
+  return v.filter(it=>it&&typeof it.id==='string'&&typeof it.kind==='string')
+    .map(it=>({id:it.id,date:it.date||'',kind:it.kind,
+      note:typeof it.note==='string'?it.note:'',read:it.read===true}));
+}
+function hq2UnreadSos(list){return list.filter(it=>!it.read);}
+function hq2MarkSosRead(childId,id){
+  const list=hq2LoadSos(childId).map(it=>it.id===id?Object.assign({},it,{read:true}):it);
+  hqSaveJson('stepup-sos-'+childId,list);
+}
+// ---- 目標（次男）／カウントダウン（長男） ----
+function hq2LoadGoal(childId){
+  const v=hqLoadJson('stepup-goal-'+childId,null);
+  if(v&&typeof v==='object'&&typeof v.label==='string'&&typeof v.date==='string')return v;
+  return{label:'',date:''};
+}
+// ---- 3回チャレンジ集計 ----
+// キーは stepup-ichimon-rounds-{ページ名} で子ども別ではないため、
+// ページ名の chu3 / chu1 で長男・次男に振り分ける。
+function hq2RoundsFromEntries(entries,childId){
+  const prefix=childId==='sakuya'?'ichimon_chu1_':'ichimon_chu3_';
+  const pages=[];
+  (entries||[]).forEach(e=>{
+    if(!e||typeof e.key!=='string')return;
+    const name=e.key.replace('stepup-ichimon-rounds-','');
+    if(name.indexOf(prefix)!==0)return;
+    let v=null;
+    try{v=typeof e.value==='string'?JSON.parse(e.value):e.value;}catch(err){}
+    const count=(v&&typeof v.count==='number'&&v.count>0)?Math.floor(v.count):0;
+    if(count>0)pages.push({page:name,count:count});
+  });
+  pages.sort((x,y)=>y.count-x.count||(x.page<y.page?-1:1));
+  return{pages:pages,
+    achievedPages:pages.filter(p=>p.count>=3).length,
+    totalRounds:pages.reduce((s,p)=>s+p.count,0)};
+}
+function hq2RoundsStats(childId){
+  const entries=[];
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&k.indexOf('stepup-ichimon-rounds-')===0)entries.push({key:k,value:localStorage.getItem(k)});
+    }
+  }catch(e){}
+  return hq2RoundsFromEntries(entries,childId);
+}
+function hq2PageLabel(page){
+  return page.replace(/^ichimon_chu[13]_/,'').replace(/_/g,' ');
+}
+// ---- ご褒美プレビュー ----
+function hq2NextReward(childId,total){
+  const items=HQ2_REWARD_ITEMS[childId]||[];
+  let got=0,prev=0,next=null;
+  items.forEach(it=>{
+    const c=it[0],name=it[it.length-1],emoji=it.length>2?it[1]:'';
+    if(total>=c){got++;prev=c;}
+    else if(!next){next={coins:c,name:name,emoji:emoji};}
+  });
+  if(!next)return{got:got,itemCount:items.length,next:null,remain:0,percent:100};
+  const span=Math.max(1,next.coins-prev);
+  return{got:got,itemCount:items.length,next:next,remain:next.coins-total,
+    percent:Math.min(100,Math.max(0,Math.round((total-prev)/span*100)))};
+}
+function hq2CashoutMonthYen(childId,ym){
+  const month=ym||PLAN_DATE.slice(0,7);
+  return loadGrowthCoins(childId).cashouts
+    .filter(e=>e.date.indexOf(month)===0)
+    .reduce((s,e)=>s+e.yen,0);
+}
+// ---- ホーム：目標・仕分け・3回チャレンジカード ----
+function hq2GoalHeadHtml(childId,today){
+  if(childId!=='sakuya'){
+    const days=hq2DaysUntil(today,HQ2_EXAM_DATE);
+    const sub=days===null?''
+      :days>0?`入試は1月13日（水）。<br>あと${days}日だよ。`
+      :days===0?'入試は今日だよ。<br>自分のペースでいこう。'
+      :'入試、おつかれさま。<br>よく頑張ったね。';
+    return`<div class="hq2-goal-head"><span class="hq-card-label">🎯 今日の合格への一歩</span>`
+      +`<span class="hq2-goal-sub">${sub}</span></div>`;
+  }
+  const goal=hq2LoadGoal(childId);
+  const days=goal.date?hq2DaysUntil(today,goal.date):null;
+  const sub=goal.label
+    ?`${hqEsc(goal.label)}${days!==null&&days>=0?`まで、<br>あと${days}日だよ。`:''}`
+    :'目標を決めると、<br>ここにカウントダウンが出るよ。';
+  return`<div class="hq2-goal-head"><span class="hq-card-label">🎯 次の目標</span>`
+    +`<span class="hq2-goal-sub">${sub}</span>`
+    +`<button type="button" class="hq2-mini-btn" data-hq2="goal-edit">目標を決める</button></div>`;
+}
+function hq2SortListHtml(childId,today){
+  const queue=hqLoadQueue(childId).slice()
+    .sort((x,y)=>x.nextDate<y.nextDate?-1:x.nextDate>y.nextDate?1:0).slice(0,6);
+  if(!queue.length){
+    return`<p class="hq2-note">仕分けする問題は、<br>まだないよ。</p>`;
+  }
+  const rows=queue.map(it=>{
+    const q=it.q.length>42?it.q.slice(0,42)+'…':it.q;
+    const btns=HQ2_PRIORITIES.map(p=>
+      `<button type="button" class="hq2-prio-btn${it.priority===p.key?' active':''}" `
+      +`data-hq2="prio" data-id="${hqEsc(it.id)}" data-p="${p.key}">${p.label}</button>`).join('');
+    return`<div class="hq2-sort-row"><div class="hq2-sort-q">`
+      +`<span class="hq-chip">${hqEsc(it.subject||'復習')}</span><span>${hqEsc(q)}</span></div>`
+      +`<div class="hq2-prio-btns">${btns}</div></div>`;
+  }).join('');
+  return`<p class="hq2-note">問題の順番は、<br>自分で決めていいよ。</p>${rows}`;
+}
+function hq2RoundsHtml(childId){
+  const st=hq2RoundsStats(childId);
+  if(!st.pages.length){
+    return`<div class="hq2-rounds"><span class="hq-card-label">🔁 3回チャレンジ</span>`
+      +`<p class="hq2-note">一問一答を1周すると、<br>ここに丸が増えていくよ。</p></div>`;
+  }
+  const rows=st.pages.slice(0,8).map(p=>{
+    const dots=[1,2,3].map(i=>`<span class="hq2-round-dot${p.count>=i?' filled':''}"></span>`).join('');
+    return`<div class="hq2-round-row"><span class="hq2-round-page">${hqEsc(hq2PageLabel(p.page))}</span>`
+      +`<span class="hq2-round-dots">${dots}</span><span>${p.count}回</span></div>`;
+  }).join('');
+  return`<div class="hq2-rounds"><span class="hq-card-label">🔁 3回チャレンジ</span>`
+    +`<p class="hq2-rounds-sum">3回できたページ <strong>${st.achievedPages}ページ</strong>`
+    +`　全部で <strong>${st.totalRounds}回</strong> 挑戦したよ。</p>${rows}</div>`;
+}
+function hq2GoalCardHtml(childId,today){
+  return hq2GoalHeadHtml(childId,today)
+    +`<div class="hq2-sort"><span class="hq-card-label">🗂 問題の仕分け</span>${hq2SortListHtml(childId,today)}</div>`
+    +hq2RoundsHtml(childId);
+}
+// ---- 成長タブ：日報・SOS・ご褒美プレビュー・お母さん用 ----
+let hq2DiaryStamp='',hq2DiaryEditing=false,hq2SosKind='',hq2SosMsg='',hq2DiaryMsg='';
+function hq2DiaryHtml(childId,today){
+  const head=childId==='sakuya'?'今日のハイライト':'今日のStep Up';
+  const entry=hq2DiaryToday(hq2LoadDiary(childId),today);
+  if(entry&&!hq2DiaryEditing){
+    return`<span class="hq-card-label">✏️ ${head}</span>`
+      +`<p class="hq2-diary-done">「${hqEsc(entry.stamp)}」</p>`
+      +(entry.note?`<p class="hq2-note">${hqEsc(entry.note)}</p>`:'')
+      +`<p class="hq2-note">今日の記録は、<br>もう残せたよ。</p>`
+      +`<button type="button" class="hq2-mini-btn" data-hq2="diary-edit">書き直す</button>`;
+  }
+  const chips=HQ2_DIARY_STAMPS.map(s=>
+    `<button type="button" class="hq2-choice${hq2DiaryStamp===s?' active':''}" `
+    +`data-hq2="diary-stamp" data-v="${hqEsc(s)}">${hqEsc(s)}</button>`).join('');
+  return`<span class="hq-card-label">✏️ ${head}</span>`
+    +`<p class="hq2-note">今日できたことを、<br>一つ選んでみよう。</p>`
+    +`<div class="hq2-choices">${chips}</div>`
+    +`<input type="text" id="hq2DiaryNote" class="hq2-input" maxlength="80" `
+    +`placeholder="ひとこと（書かなくても大丈夫）" value="${entry?hqEsc(entry.note):''}">`
+    +(hq2DiaryMsg?`<p class="hq2-msg">${hqEsc(hq2DiaryMsg)}</p>`:'')
+    +`<button type="button" class="hq2-main-btn" data-hq2="diary-save">記録する</button>`;
+}
+function hq2SosHtml(childId){
+  const chips=HQ2_SOS_KINDS.map(s=>
+    `<button type="button" class="hq2-choice${hq2SosKind===s?' active':''}" `
+    +`data-hq2="sos-kind" data-v="${hqEsc(s)}">${hqEsc(s)}</button>`).join('');
+  return`<span class="hq-card-label">💬 ちょっと相談したい</span>`
+    +`<p class="hq2-note">困ったときは、<br>お母さんに知らせよう。</p>`
+    +`<div class="hq2-choices">${chips}</div>`
+    +`<input type="text" id="hq2SosNote" class="hq2-input" maxlength="80" `
+    +`placeholder="ひとこと（書かなくても大丈夫）">`
+    +(hq2SosMsg?`<p class="hq2-msg">${hq2SosMsg}</p>`:'')
+    +`<button type="button" class="hq2-main-btn" data-hq2="sos-send">お母さんに送る</button>`;
+}
+function hq2RewardPreviewHtml(childId){
+  const coins=growthCoinsStats(childId);
+  const next=hq2NextReward(childId,coins.total);
+  const exp=hqLoadExp(childId),lv=hqExpLevel(exp.total);
+  const w=hqWords(childId);
+  const monthYen=hq2CashoutMonthYen(childId);
+  const frame=Math.max(0,1000-monthYen);
+  const collectionHead=childId==='sakuya'?'コレクション':'次に楽しみにしていること';
+  const nextHtml=next.next
+    ?`<p class="hq2-reward-next">${next.next.emoji?hqEsc(next.next.emoji)+' ':''}`
+      +`次は「${hqEsc(next.next.name)}」</p>`
+      +`<p class="hq2-note">あと <strong>${next.remain}コイン</strong> で、<br>解放されるよ。</p>`
+      +`<div class="hq2-bar"><div class="hq2-bar-fill coin" style="width:${next.percent}%"></div></div>`
+    :`<p class="hq2-reward-next">全部解放したよ！</p>`
+      +`<p class="hq2-note">すごいね。<br>よく集めたね。</p>`;
+  return`<div class="hq2-preview-grid">`
+    +`<section class="hq2-preview-panel">`
+    +`<span class="hq-card-label">🎁 ${collectionHead}</span>`
+    +`<p class="hq2-note">集めたご褒美は、<br>${next.got} / ${next.itemCount} 個だよ。</p>`
+    +nextHtml
+    +`<p class="hq2-exp-mini">${w.expIcon} 育成EXP <strong>${exp.total}</strong>（Lv.${lv.level}）`
+    +`<br>次のレベルまで、あと${lv.toNext} EXPだよ。</p>`
+    +`<p class="hq2-note">EXPはお金に交換できないよ。<br>育てるためのポイントだよ。</p>`
+    +`</section>`
+    +`<section class="hq2-preview-panel">`
+    +`<span class="hq-card-label">🪙 コイン交換（現金）</span>`
+    +`<p class="hq2-note">保有コインは、<br><strong>${coins.total}コイン</strong> だよ。</p>`
+    +`<p class="hq2-note">換金できる残高は、<br><strong>${coins.balance}コイン → ${coins.yen}円</strong> だよ。</p>`
+    +`<p class="hq2-note">今月の換金は、<br><strong>${monthYen}円 / 上限1,000円</strong> だよ。</p>`
+    +`<div class="hq2-bar"><div class="hq2-bar-fill cash" style="width:${Math.min(100,monthYen/10)}%"></div></div>`
+    +`<p class="hq2-note">今月の残り枠は、<br><strong>${frame}円</strong> だよ。</p>`
+    +`<a class="hq2-link-btn" href="study/rewards_${childId}.html">交換を確認する</a>`
+    +`<p class="hq2-note">コインが没収されることはないよ。<br>ランダム抽選もないよ。</p>`
+    +`</section></div>`;
+}
+function hq2SosListHtml(childId,showChildName){
+  const list=hq2LoadSos(childId).slice().reverse();
+  if(!list.length)return'';
+  return list.slice(0,6).map(it=>
+    `<div class="hq2-sos-row${it.read?' read':' unread'}">`
+    +(it.read?'':'<span class="hq2-sos-badge">未読</span>')
+    +`<span>${showChildName?hq2ChildName(childId)+'：':''}${hqEsc(it.kind)}`
+    +(it.note?`（${hqEsc(it.note)}）`:'')+`</span>`
+    +(it.read?'':`<button type="button" class="hq2-mini-btn" data-hq2="sos-read" `
+      +`data-child="${childId}" data-id="${hqEsc(it.id)}">既読にする</button>`)
+    +`</div>`).join('');
+}
+function hq2MomHtml(childId){
+  const unread=hq2UnreadSos(hq2LoadSos(childId)).length;
+  return`<span class="hq-card-label">お母さん用</span>`
+    +(unread?`<p class="hq2-msg">相談が ${unread} 件、<br>届いているよ。</p>`:'')
+    +hq2SosListHtml(childId,false)
+    +`<button type="button" class="hq2-mini-btn" data-hq2="cheer-open">応援メッセージを仕込む</button>`;
+}
+function renderGrowthQuest2(){
+  const diary=document.querySelector('#growthDiary');
+  const sos=document.querySelector('#growthSos');
+  const preview=document.querySelector('#growthRewardPreview');
+  const mom=document.querySelector('#growthMom');
+  if(diary)diary.innerHTML=hq2DiaryHtml(current,PLAN_DATE);
+  if(sos)sos.innerHTML=hq2SosHtml(current);
+  if(preview)preview.innerHTML=hq2RewardPreviewHtml(current);
+  if(mom)mom.innerHTML=hq2MomHtml(current);
+}
+function renderFamilySos(){
+  const box=document.querySelector('#familySos');
+  if(!box)return;
+  const unread=hq2UnreadSos(hq2LoadSos('iori')).length+hq2UnreadSos(hq2LoadSos('sakuya')).length;
+  const html=hq2SosListHtml('iori',true)+hq2SosListHtml('sakuya',true);
+  box.innerHTML=(unread?`<p class="hq2-msg">未読の相談が ${unread} 件あるよ。</p>`:'')
+    +(html||'<p class="hq2-note">相談はまだ届いていないよ。</p>');
+}
+// ---- お母さん用：応援メッセージ入力モーダル ----
+let hq2CheerDraft={child:'iori',text:''};
+function hq2OpenCheerModal(){
+  hq2CheerDraft={child:current,text:''};
+  hq2RenderCheerModal();
+}
+function hq2RenderCheerModal(){
+  const d=hq2CheerDraft;
+  const childBtns=['iori','sakuya'].map(c=>
+    `<button type="button" class="hq2-choice${d.child===c?' active':''}" `
+    +`data-hq2="cheer-child" data-v="${c}">${hq2ChildName(c)}</button>`).join('');
+  const presets=HQ2_CHEER_PRESETS.map(s=>
+    `<button type="button" class="hq2-choice${d.text===s?' active':''}" `
+    +`data-hq2="cheer-preset" data-v="${hqEsc(s)}">${hqEsc(s)}</button>`).join('');
+  const upcoming=hq2LoadCheer(d.child).filter(it=>!it.dismissed)
+    .sort((x,y)=>Date.parse(x.showAt)-Date.parse(y.showAt));
+  const listHtml=upcoming.length
+    ?`<p class="hq2-note">仕込み済みのメッセージだよ。</p>`+upcoming.map(it=>{
+        const dt=new Date(it.showAt);
+        const when=isNaN(dt)?it.showAt:`${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+        return`<div class="hq2-sos-row"><span>${hqEsc(when)}　${hqEsc(it.text)}</span>`
+          +`<button type="button" class="hq2-mini-btn" data-hq2="cheer-delete" data-id="${hqEsc(it.id)}">消す</button></div>`;
+      }).join('')
+    :'';
+  hqOpenOverlay(
+    `<div class="hq-sheet-head"><span class="hq-card-label">💌 応援メッセージを仕込む</span>`
+    +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
+    +`<p class="hq2-note">表示する時刻になると、<br>ホームの上に出るよ。</p>`
+    +`<div class="hq2-choices">${childBtns}</div>`
+    +`<div class="hq2-choices">${presets}</div>`
+    +`<input type="text" id="hq2CheerText" class="hq2-input" maxlength="60" `
+    +`placeholder="自由に書いても大丈夫" value="${hqEsc(d.text)}">`
+    +`<div class="hq2-datetime"><label>日付<input type="date" id="hq2CheerDate" class="hq2-input" value="${PLAN_DATE}"></label>`
+    +`<label>時刻<input type="time" id="hq2CheerTime" class="hq2-input" value="19:00"></label></div>`
+    +`<button type="button" class="hq2-main-btn" data-hq2="cheer-save">この時刻に表示する</button>`
+    +listHtml);
+}
+function hq2SaveCheer(){
+  const textEl=document.querySelector('#hq2CheerText');
+  const dateEl=document.querySelector('#hq2CheerDate');
+  const timeEl=document.querySelector('#hq2CheerTime');
+  const text=(textEl&&textEl.value.trim())||hq2CheerDraft.text;
+  if(!text)return;
+  const date=(dateEl&&dateEl.value)||PLAN_DATE;
+  const time=(timeEl&&timeEl.value)||'19:00';
+  const showAt=new Date(`${date}T${time}:00`);
+  if(isNaN(showAt))return;
+  const list=hq2LoadCheer(hq2CheerDraft.child);
+  list.push({id:'cheer-'+Date.now(),text:text,showAt:showAt.toISOString(),
+    createdAt:new Date().toISOString(),dismissed:false});
+  hqSaveJson('stepup-cheer-'+hq2CheerDraft.child,list.slice(-30));
+  hq2CheerDraft.text='';
+  hq2RenderCheerModal();
+  renderHomeQuest();
+}
+// ---- 次男：目標入力モーダル ----
+function hq2OpenGoalModal(){
+  const goal=hq2LoadGoal(current);
+  hqOpenOverlay(
+    `<div class="hq-sheet-head"><span class="hq-card-label">🎯 次の目標を決める</span>`
+    +`<button type="button" class="hq-close" data-hq="close" aria-label="閉じる">✕</button></div>`
+    +`<p class="hq2-note">目標の日まで、<br>カウントダウンが出るよ。</p>`
+    +`<input type="text" id="hq2GoalLabel" class="hq2-input" maxlength="30" `
+    +`placeholder="例：1月の実力テスト" value="${hqEsc(goal.label)}">`
+    +`<input type="date" id="hq2GoalDate" class="hq2-input" value="${hqEsc(goal.date)}">`
+    +`<button type="button" class="hq2-main-btn" data-hq2="goal-save">この目標にする</button>`);
+}
+// ---- 操作（委譲） ----
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('click',e=>{
+    const btn=e.target&&e.target.closest?e.target.closest('[data-hq2]'):null;
+    if(!btn)return;
+    const action=btn.getAttribute('data-hq2');
+    if(action==='cheer-close'){hq2DismissCheer(current,btn.getAttribute('data-id'));renderHomeQuest();}
+    else if(action==='cheer-open')hq2OpenCheerModal();
+    else if(action==='cheer-child'){hq2CheerDraft.child=btn.getAttribute('data-v');hq2RenderCheerModal();}
+    else if(action==='cheer-preset'){hq2CheerDraft.text=btn.getAttribute('data-v');hq2RenderCheerModal();}
+    else if(action==='cheer-save')hq2SaveCheer();
+    else if(action==='cheer-delete'){
+      const list=hq2LoadCheer(hq2CheerDraft.child)
+        .filter(it=>it.id!==btn.getAttribute('data-id'));
+      hqSaveJson('stepup-cheer-'+hq2CheerDraft.child,list);
+      hq2RenderCheerModal();renderHomeQuest();
+    }
+    else if(action==='goal-edit')hq2OpenGoalModal();
+    else if(action==='goal-save'){
+      const labelEl=document.querySelector('#hq2GoalLabel');
+      const dateEl=document.querySelector('#hq2GoalDate');
+      hqSaveJson('stepup-goal-'+current,
+        {label:labelEl?labelEl.value.trim():'',date:dateEl?dateEl.value:''});
+      hqCloseOverlay();renderHomeQuest();
+    }
+    else if(action==='prio'){
+      const id=btn.getAttribute('data-id'),p=btn.getAttribute('data-p');
+      const queue=hqLoadQueue(current).map(it=>
+        it.id===id?Object.assign({},it,{priority:it.priority===p?'':p}):it);
+      hqSaveJson('stepup-review-queue-'+current,queue);
+      renderHomeQuest();
+    }
+    else if(action==='diary-stamp'){hq2DiaryStamp=btn.getAttribute('data-v');hq2DiaryMsg='';renderGrowthQuest2();}
+    else if(action==='diary-edit'){
+      const entry=hq2DiaryToday(hq2LoadDiary(current),PLAN_DATE);
+      hq2DiaryStamp=entry?entry.stamp:'';hq2DiaryEditing=true;renderGrowthQuest2();
+    }
+    else if(action==='diary-save'){
+      if(!hq2DiaryStamp){hq2DiaryMsg='スタンプを一つ、<br>選んでみよう。';renderGrowthQuest2();return;}
+      const noteEl=document.querySelector('#hq2DiaryNote');
+      hq2SaveDiary(current,{date:PLAN_DATE,stamp:hq2DiaryStamp,
+        note:noteEl?noteEl.value.trim():''});
+      hq2DiaryEditing=false;hq2DiaryMsg='';
+      renderGrowthQuest2();
+    }
+    else if(action==='sos-kind'){hq2SosKind=btn.getAttribute('data-v');hq2SosMsg='';renderGrowthQuest2();}
+    else if(action==='sos-send'){
+      if(!hq2SosKind){hq2SosMsg='相談の種類を、<br>選んでみよう。';renderGrowthQuest2();return;}
+      const noteEl=document.querySelector('#hq2SosNote');
+      const list=hq2LoadSos(current);
+      list.push({id:'sos-'+Date.now(),date:PLAN_DATE,kind:hq2SosKind,
+        note:noteEl?noteEl.value.trim():'',read:false});
+      hqSaveJson('stepup-sos-'+current,list.slice(-30));
+      hq2SosKind='';
+      hq2SosMsg='お母さんに送ったよ。<br>安心してね。';
+      renderGrowthQuest2();renderFamilySos();
+    }
+    else if(action==='sos-read'){
+      hq2MarkSosRead(btn.getAttribute('data-child'),btn.getAttribute('data-id'));
+      renderGrowthQuest2();renderFamilySos();
+    }
+  });
+}
+// 同期・時刻経過で表示を更新する（入力中は触らない）。
+let hq2LastRaw=null;
+function hq2RefreshIfChanged(){
+  const growth=document.querySelector('#growth');
+  const family=document.querySelector('#family');
+  const growthActive=growth&&growth.classList.contains('active');
+  const familyActive=family&&family.classList.contains('active');
+  if(!growthActive&&!familyActive)return false;
+  const active=document.activeElement;
+  if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName||''))return false;
+  let raw=null;
+  try{
+    raw=['stepup-diary-','stepup-sos-','stepup-cheer-','stepup-coins-','stepup-cashout-','stepup-exp-']
+      .map(p=>localStorage.getItem(p+current)||'').join('|')
+      +'|'+(localStorage.getItem('stepup-sos-iori')||'')
+      +'|'+(localStorage.getItem('stepup-sos-sakuya')||'');
+  }catch(e){return false;}
+  const key=current+'|'+raw;
+  if(key===hq2LastRaw)return false;
+  hq2LastRaw=key;
+  if(growthActive)renderGrowthQuest2();
+  if(familyActive)renderFamilySos();
+  return true;
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('storage',e=>{
+    if(e.key&&/stepup-(diary|sos|cheer|goal)-/.test(e.key)){hq2RefreshIfChanged();hqRefreshIfChanged();}
+  });
+  setInterval(hq2RefreshIfChanged,3000);
+  window.HomeQuest2={hq2DaysUntil,hq2LoadCheer,hq2VisibleCheer,hq2DismissCheer,
+    hq2LoadDiary,hq2DiaryToday,hq2SaveDiary,hq2LoadSos,hq2UnreadSos,hq2MarkSosRead,
+    hq2LoadGoal,hq2RoundsFromEntries,hq2RoundsStats,hq2NextReward,hq2CashoutMonthYen,
+    hq2CheerHtml,hq2GoalCardHtml,hq2DiaryHtml,hq2SosHtml,hq2RewardPreviewHtml,
+    renderGrowthQuest2,renderFamilySos,hq2RefreshIfChanged};
+}
+// ==== HOME QUEST 2 END ====
 
 growthBack.onclick=()=>show(mission);
 resetTodayBtn.onclick=()=>{if(confirm('今日のチェックとStep Up記録をリセットしますか？')){localStorage.removeItem(key());render();renderGrowth()}};
