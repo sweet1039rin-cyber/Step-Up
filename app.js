@@ -2871,11 +2871,11 @@ function hqStreakHtml(childId,today){
   }).join('');
   const todayKind=st.days[today];
   const restBtn=todayKind==='rest'
-    ?'<p class="hq-rest-note">今日は休息モード。自分のペースで大丈夫。</p>'
+    ?'<p class="hq-rest-note">今日は休息モード。<br>自分のペースで大丈夫。</p>'
     :todayKind==='done'
-      ?'<p class="hq-rest-note">今日の丸、ついたね。よく進んでる。</p>'
+      ?'<p class="hq-rest-note">今日の丸、ついたね。<br>よく進んでる。</p>'
       :'<button type="button" class="hq-rest-btn" data-hq="rest">🌙 休息モードを使う</button>'
-        +'<p class="hq-rest-note">自分のペースで。休息しても記録はそのまま。</p>';
+        +'<p class="hq-rest-note">自分のペースで。<br>休息しても記録はそのまま。</p>';
   return`<div class="hq-streak-head"><span class="hq-card-label">${hqWords(childId).streakHead}</span>`
     +`<span class="hq-streak-nums">今週取り組めた日 <strong>${weekDone}日</strong>　累計学習日数 <strong>${st.totalDays}日</strong></span></div>`
     +`<div class="hq-stamps">${stamps}</div>${restBtn}`;
@@ -2895,8 +2895,7 @@ function hqReviewCardHtml(childId,today){
   const w=hqWords(childId);
   if(!due.length){
     return`<div class="hq-review-head"><span class="hq-card-label">📚 今日の復習</span></div>`
-      +`<p class="hq-review-empty">今日の復習はお休み。よく進んでるね 🌿</p>`
-      +`<p class="hq-review-sub">一問一答で間違えた問題が、ここに「おすすめ3問」として出てくるよ。</p>`;
+      +`<p class="hq-review-empty">一問一答で間違えた問題が、<br>明日からここに出てくるよ。</p>`;
   }
   const chips=due.map(it=>`<span class="hq-chip">${hqEsc(it.subject||'復習')}</span>`).join('');
   return`<div class="hq-review-head"><span class="hq-card-label">📚 今日の復習 おすすめ${due.length}問</span></div>`
@@ -2968,7 +2967,7 @@ function hqRevealAnswer(){
   if(act)act.innerHTML=
     `<button type="button" class="hq-main-btn" data-hq="ok">自分でできた ✓</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="ng">もう一度確認する</button>`
-    +`<p class="hq-sheet-note">「もう一度確認する」を選ぶと、明日また出てくるよ。</p>`;
+    +`<p class="hq-sheet-note">「もう一度確認する」を選ぶと、<br>明日また出てくるよ。</p>`;
 }
 function hqJudgeReview(ok){
   const s=hqSession;
@@ -2983,7 +2982,7 @@ function hqJudgeReview(ok){
     s.expGained+=award.gained;
     expNote=award.gained>0
       ?`<p class="hq-exp-gain">${hqWords(current).expIcon} 育成EXP +${award.gained}</p>`
-      :`<p class="hq-exp-gain">今日のEXPは上限まで集まったよ。すごい！</p>`;
+      :`<p class="hq-exp-gain">今日のEXPは上限まで集まったよ。<br>すごい！</p>`;
   }
   hqMarkStreak(current,'done',PLAN_DATE);
   s.pos++;
@@ -2993,13 +2992,13 @@ function hqJudgeReview(ok){
     if(act&&expNote)act.insertAdjacentHTML('beforeend',expNote);
     return;
   }
-  const gradNote=s.graduated>0?`<p class="hq-sheet-note">🎓 ${s.graduated}問が卒業！身についたね。</p>`:'';
+  const gradNote=s.graduated>0?`<p class="hq-sheet-note">🎓 ${s.graduated}問が卒業！<br>身についたね。</p>`:'';
   const expTotal=s.expGained>0?`<p class="hq-exp-gain">${hqWords(current).expIcon} 育成EXP 合計 +${s.expGained}</p>`:'';
   hqSession=null;
   hqOpenOverlay(
     `<div class="hq-celebrate"><span class="hq-big-stamp">✓</span>`
     +`<h3>今日の復習、できたね</h3>`
-    +`<p class="hq-sheet-note">取り組んだこと自体が一歩。おつかれさま。</p>`
+    +`<p class="hq-sheet-note">取り組んだこと自体が一歩。<br>おつかれさま。</p>`
     +`${expTotal}${gradNote}`
     +`<button type="button" class="hq-main-btn" data-hq="close">ホームへ戻る</button></div>`);
   renderHomeQuest();
@@ -3019,7 +3018,7 @@ function hqStartTimer(){
     +`<circle class="hq-ring-bg" cx="100" cy="100" r="88"></circle>`
     +`<circle id="hqRingFill" class="hq-ring-fill" cx="100" cy="100" r="88"></circle></svg>`
     +`<div class="hq-timer-num" id="hqTimerNum">${hqTimerText(hqTimer.remainMs)}</div></div>`
-    +`<p class="hq-sheet-note">終わったら、続けるか止めるか自分で選べるよ。</p>`
+    +`<p class="hq-sheet-note">終わったら、<br>続けるか止めるか自分で選べるよ。</p>`
     +`<button type="button" class="hq-sub-btn" id="hqPauseBtn" data-hq="pause">一時停止</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="close">戻る</button>`);
   hqTimerTick();
@@ -3060,7 +3059,7 @@ function hqFinishTimer(){
   hqOpenOverlay(
     `<div class="hq-celebrate"><span class="hq-big-stamp">✓</span>`
     +`<h3>${w.timerDone}</h3>`
-    +`<p class="hq-sheet-note">5分、やり切った。次は自分で選ぼう。</p>`
+    +`<p class="hq-sheet-note">5分、やり切った。<br>次は自分で選ぼう。</p>`
     +`<button type="button" class="hq-main-btn" data-hq="timer">もう5分続ける</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="close">ここまでできた</button>`
     +`<button type="button" class="hq-sub-btn" data-hq="rest-close">休息する</button></div>`);
