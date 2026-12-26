@@ -1,55 +1,49 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>中学数学 図解まとめ｜道具を集めていく</title>
-<style>
-body{font-family:sans-serif;margin:0;background:#f4f9f4;color:#22332a}
+<title>中学数学 図解まとめ</title><style>body{font-family:sans-serif;margin:0;background:#f4f9f4;color:#26303a}
 main{max-width:900px;margin:0 auto;padding:20px 14px 48px}
 h1{font-size:1.45rem;text-align:center}
 .core{background:#1e6b4f;color:#fff;border-radius:18px;padding:18px;text-align:center}
 .core .big{font-size:1.5rem;font-weight:800}
-.arrow{text-align:center;font-size:1.6rem;color:#3f9d74;margin:6px 0}
+.arrow{text-align:center;font-size:1.6rem;color:#1e6b4f;margin:6px 0}
 .stage{background:#fff;border-radius:18px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.stage h2{margin:0 0 4px;font-size:1.2rem}.stage p{margin:0 0 12px;color:#4c6255}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.box{border:2px solid #bfe3d2;border-radius:14px;padding:10px;background:#f7fcf9}
-.box b{display:block;color:#1e6b4f}.box span{font-size:.9rem}
-</style></head><body><main>
+.stage h2{margin:0 0 4px;font-size:1.2rem}.stage p{margin:0 0 12px;color:#5a6a76}
+details{border:2px solid #bfe3d2;border-radius:14px;padding:12px 14px;margin:10px 0;background:#fff}
+summary{font-weight:700;font-size:1.05rem;color:#1e6b4f;cursor:pointer}
+.ex{background:#f2f7fb;border-radius:10px;padding:8px 12px;margin:8px 0}
+.warn{color:#b3541e}</style></head><body><main>
 <h1>中学数学 図解まとめ</h1>
-<div class="core"><div class="big">数学は、道具を集めていく教科</div>
-<p>新しい道具は、前の道具の上に積み重なる</p></div>
+<div class="core"><div class="big">数学は、道具を集めていく教科</div><p>新しい道具は、前の道具の上に積み重なる</p></div>
 <div class="arrow">▼</div>
 <section class="stage"><h2>中1｜数の世界を広げる</h2><p>マイナスの数と、文字で表すことから</p>
-<div class="grid">
-<div class="box"><b>正負の数</b><span>符号のルールが土台</span></div>
-<div class="box"><b>文字式</b><span>わからない数を文字で置く</span></div>
-<div class="box"><b>方程式</b><span>天秤のイメージで移項</span></div>
-<div class="box"><b>比例・反比例</b><span>y＝ax ／ y＝a/x</span></div>
-<div class="box"><b>円</b><span>円周 2πr・面積 πr²</span></div>
-<div class="box"><b>立体の体積</b><span>底面積×高さ が基本</span></div>
-<div class="box"><b>データ</b><span>ヒストグラム・相対度数</span></div>
-</div></section>
+<details><summary>正負の数</summary><p>0より小さいマイナスの数。符号のルールがすべての土台。</p><div class="ex">(−3)＋5＝2／(−2)×(−4)＝8（マイナス×マイナス＝プラス）</div><p class="warn">⚠ 引き算は「反対の数を足す」と考えると符号ミスが減る。</p></details>
+<details><summary>文字式</summary><p>わからない数や変わる数を文字で置いて表す。</p><div class="ex">1個a円のりんご3個は 3a 円。</div><p class="warn">⚠ a×3 は 3a と書く（数字が前、×は省略）。</p></details>
+<details><summary>方程式</summary><p>天秤のイメージ。両辺に同じことをすれば等しさは保たれる。移項は符号を変えて反対側へ。</p><div class="ex">x＋3＝7 → x＝7−3＝4</div><p class="warn">⚠ 移項したら符号が変わる。</p></details>
+<details><summary>比例・反比例</summary><p>比例 y＝ax（xが2倍でyも2倍）、反比例 y＝a/x（xが2倍でyは半分）。</p><div class="ex">y＝3x のグラフは原点を通る直線。</div><p class="warn">⚠ 反比例のグラフは双曲線。原点は通らない。</p></details>
+<details><summary>円周・面積</summary><p>円周＝2πr、面積＝πr²（rは半径）。</p><div class="ex">半径3cmの円の面積は 9π cm²。</div><p class="warn">⚠ 直径と半径を取り違えない。</p></details>
+<details><summary>立体の体積</summary><p>柱体は底面積×高さ。錐体はその1/3。球は 4/3πr³。</p><div class="ex">円柱の体積＝πr²×高さ。</div><p class="warn">⚠ 錐体（円錐・角錐）は1/3を忘れやすい。</p></details>
+<details><summary>ヒストグラム・相対度数</summary><p>データの散らばりを柱状グラフで表す。相対度数＝度数÷合計。</p><div class="ex">相対度数の合計は1になる。</div><p class="warn">⚠ 階級の幅と度数を混同しない。</p></details>
+</section>
 <div class="arrow">▼</div>
 <section class="stage"><h2>中2｜関係と証明</h2><p>2つの量の関係と、図形の理由づけ</p>
-<div class="grid">
-<div class="box"><b>同類項</b><span>同じ文字どうしをまとめる</span></div>
-<div class="box"><b>連立方程式</b><span>式が2つ、文字も2つ</span></div>
-<div class="box"><b>一次関数</b><span>y＝ax＋b の直線</span></div>
-<div class="box"><b>三角形の内角</b><span>合わせて180°</span></div>
-<div class="box"><b>合同・証明</b><span>条件をそろえて理由を書く</span></div>
-<div class="box"><b>確率</b><span>サイコロ2個は36通り</span></div>
-<div class="box"><b>箱ひげ図</b><span>データの散らばりを見る</span></div>
-</div></section>
+<details><summary>同類項</summary><p>文字の部分が同じ項どうしはまとめられる。</p><div class="ex">3x＋2y＋5x＝8x＋2y</div><p class="warn">⚠ x と x² は同類項ではない。</p></details>
+<details><summary>連立方程式</summary><p>文字が2つあるとき、式を2つ使って解く。加減法と代入法。</p><div class="ex">x＋y＝5、x−y＝1 → x＝3、y＝2</div><p class="warn">⚠ 片方の文字を消すのが目標。</p></details>
+<details><summary>一次関数 y＝ax＋b</summary><p>aは傾き（変化の割合）、bは切片（y軸と交わる点）。グラフは直線。</p><div class="ex">y＝2x＋1 は傾き2、切片1。</div><p class="warn">⚠ xの増加量に対するyの増加量が傾き。</p></details>
+<details><summary>三角形の内角</summary><p>3つの内角の和は180°。外角は、隣り合わない2つの内角の和に等しい。</p><div class="ex">50°＋60°＋70°＝180°</div><p class="warn">⚠ 多角形の内角の和は 180×(n−2)。</p></details>
+<details><summary>合同・証明</summary><p>2つの図形がぴったり重なるのが合同。条件をそろえて理由を書く。</p><div class="ex">3組の辺がそれぞれ等しい → 合同。</div><p class="warn">⚠ 証明は「仮定→根拠→結論」の順。</p></details>
+<details><summary>確率</summary><p>起こりやすさ＝あてはまる場合の数÷全部の場合の数。サイコロ2個は36通り。</p><div class="ex">サイコロ2個で和が7になるのは6通り → 6/36＝1/6</div><p class="warn">⚠ 表を書いて数え漏れを防ぐ。</p></details>
+<details><summary>箱ひげ図</summary><p>データの散らばりを、最小値・四分位数・最大値で表す。</p><div class="ex">箱の中にデータの真ん中半分が入る。</div><p class="warn">⚠ 箱が長い＝散らばりが大きい。</p></details>
+</section>
 <div class="arrow">▼</div>
 <section class="stage"><h2>中3｜入試の道具がそろう</h2><p>大問1完全攻略と重なる単元が多い</p>
-<div class="grid">
-<div class="box"><b>展開・因数分解</b><span>逆向きの計算</span></div>
-<div class="box"><b>平方根</b><span>√ の計算ルール</span></div>
-<div class="box"><b>二次方程式</b><span>因数分解か解の公式</span></div>
-<div class="box"><b>二次関数</b><span>y＝ax² の放物線</span></div>
-<div class="box"><b>相似</b><span>面積は2乗・体積は3乗</span></div>
-<div class="box"><b>円周角</b><span>中心角の半分</span></div>
-<div class="box"><b>三平方の定理</b><span>a²＋b²＝c²</span></div>
-<div class="box"><b>標本調査</b><span>一部から全体を推測</span></div>
-</div></section>
+<details><summary>展開・因数分解</summary><p>展開はかっこを外す計算、因数分解はその逆で積の形に戻す。</p><div class="ex">(x＋2)(x＋3)＝x²＋5x＋6 ⇔ x²＋5x＋6＝(x＋2)(x＋3)</div><p class="warn">⚠ 公式：a²−b²＝(a＋b)(a−b) をよく使う。</p></details>
+<details><summary>平方根</summary><p>2乗するとaになる数を√aと書く。</p><div class="ex">√12＝2√3（中身を小さくする）</div><p class="warn">⚠ √の中はできるだけ小さい数に。分母に√は残さない（有理化）。</p></details>
+<details><summary>二次方程式</summary><p>x²のある方程式。因数分解か解の公式で解く。</p><div class="ex">x²−5x＋6＝0 → (x−2)(x−3)＝0 → x＝2、3</div><p class="warn">⚠ 答えは2つあることが多い。</p></details>
+<details><summary>二次関数 y＝ax²</summary><p>グラフは放物線。aが正なら上に開く。</p><div class="ex">y＝2x² は原点を通る放物線。</div><p class="warn">⚠ 変化の割合は一定ではない（一次関数との違い）。</p></details>
+<details><summary>相似</summary><p>形が同じで大きさが違う図形。面積比は相似比の2乗、体積比は3乗。</p><div class="ex">相似比2:3 → 面積比4:9、体積比8:27</div><p class="warn">⚠ 面積・体積はそのままの比にならない。</p></details>
+<details><summary>円周角</summary><p>同じ弧に対する円周角は等しく、中心角の半分。</p><div class="ex">中心角80° → 円周角40°</div><p class="warn">⚠ 直径に対する円周角は90°。</p></details>
+<details><summary>三平方の定理</summary><p>直角三角形で a²＋b²＝c²（cは斜辺）。</p><div class="ex">3²＋4²＝5²（3・4・5の三角形）</div><p class="warn">⚠ 斜辺は一番長い辺。どれが斜辺か先に確認。</p></details>
+<details><summary>標本調査</summary><p>全体の一部（標本）を調べて、全体の傾向を推測する。</p><div class="ex">100個調べて不良が3個 → 全体の約3%と推測。</div><p class="warn">⚠ 標本は偏りなく無作為に選ぶ。</p></details>
+</section>
 </main></body></html>
